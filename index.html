@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Msingi Biashara</title>
 <meta name="claude:search" content="A phone-sized tracker prototype for resellers and makers to record sales, discounts, expenses, stock and debts, cost products from ingredients, with monthly profit in Kenyan shillings. Cream and white with navy and gold accents, with Pro features marked.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#fcfaf5">
 <style>
 :root{--bg:#fcfaf5;--card:#fff;--ink:#0a1c39;--mute:#6b6f7a;--line:#ece8df;--gold:#e8a822;--blue:#0a1c39;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121316;--card:#1c1e22;--ink:#f4f1ea;--mute:#a5a7ae;--line:#303238;--blue:#a9bbdd;color-scheme:dark}}
@@ -756,4 +757,5 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-sec-open]')){do
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(lock&&!screenLocked&&hiddenAt&&Date.now()-hiddenAt>60000)lockUp()});
 if(lock){screenLocked=true;document.body.classList.add('shut');setTimeout(lockUp,2300)}
 draw();
-</script></body></html>
+</script><script>if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
