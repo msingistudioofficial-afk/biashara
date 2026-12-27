@@ -272,7 +272,7 @@ const dateBox=t=>`<input type="date" name="date" value="${ymd(t)}" max="${ymd(Da
 const order=()=>d.tx.sort((a,b)=>new Date(b.at)-new Date(a.at));
 const isLow=x=>x.qty!=null&&x.min!=null&&x.qty<=x.min;
 function list(){const box=app.querySelector('#recs');if(!box)return;
-const hits=d.tx.map((t,i)=>[t,i]).filter(([t])=>(filt==='All'||(filt==='Sales'&&t.kind==='sale')||(filt==='Expenses'&&t.kind!=='sale')||(filt==='On credit'&&t.pay==='On credit'))&&`${t.name} ${t.pay||''} ${custName(t)}`.toLowerCase().includes(q.toLowerCase()));
+const hits=d.tx.map((t,i)=>[t,i]).filter(([t])=>(filt==='All'||(filt==='Sales'&&t.kind==='sale')||(filt==='Expenses'&&t.kind!=='sale')||(filt==='On credit'&&(t.pay||'').includes('On credit')))&&`${t.name} ${t.pay||''} ${custName(t)} ${t.ref||''}`.toLowerCase().includes(q.toLowerCase()));
 box.innerHTML=hits.slice(0,shown).map(([t,i])=>row(t.kind==='sale'?'↑':'↓',esc(t.name),`${short(new Date(t.at),{day:'numeric',month:'short'})}${t.pay?', '+esc(t.pay):''}${custName(t)?', '+esc(custName(t)):''}<br><button data-edit="${i}">Edit</button>`,`<b class="${t.kind}">${money(t.amt)}</b><button data-a="del" data-i="${i}" aria-label="Delete record">✕</button>`)).join('')||row('·','No matching records','','');
 app.querySelector('#more').hidden=hits.length<=shown}
 function editForm(){const t=editing,sale=t.kind==='sale';return `<h2>Edit ${esc(t.name)}</h2><form id="edit">${dateBox(t.at)}${sale?`<small>Quantity and price each</small>${num('n','Quantity',true,1,t.n)}${num('price','Price each',true,0,t.amt/t.n)}<select name="pay" aria-label="Payment">${['Cash','M-Pesa','Bank','On credit'].map(p=>`<option ${p===t.pay?'selected':''}>${p}</option>`).join('')}</select><input name="who" placeholder="Customer (needed for credit)" aria-label="Customer" value="${esc(custName(t))}">`:t.kind==='exp'?`<input name="name" value="${esc(t.name)}" aria-label="Expense" required>${num('amt','Amount',true,1,t.amt)}`:''}<button class="main">Save changes</button><button type="button" data-cancel>Cancel</button></form>`}
@@ -444,7 +444,7 @@ if(JSON.stringify(d)!==undoData.after){undoData=null;return showUndo('Records ha
 d=JSON.parse(undoData.before);undoData=null;editing=receipt=null;save();draw();showUndo('Record restored.')});
 const WAYS=['Cash','M-Pesa','Bank'];
 function money4(a,b){const inside=t=>{const x=+new Date(t);return x>=a&&x<b},got={Cash:0,'M-Pesa':0,Bank:0};let other=0,credit=0;
-d.tx.forEach(t=>{if(t.kind!=='sale'||!inside(t.at))return;if(t.pay==='On credit')credit+=t.amt;else if(t.pay in got)got[t.pay]+=t.amt});
+d.tx.forEach(t=>{if(t.kind!=='sale'||!inside(t.at))return;(t.pays||[{via:t.pay,amt:t.amt}]).forEach(p=>{if(p.via==='On credit')credit+=p.amt;else if(p.via in got)got[p.via]+=p.amt})});
 d.debts.forEach(x=>(x.log||[]).forEach(p=>{if(!inside(p.at))return;if(p.via in got)got[p.via]+=p.amt;else other+=p.amt}));
 return `<div class="stats">${[...WAYS.map(w=>[w,got[w]]),['Sold on credit',credit]].map(x=>`<div><small>${x[0]}</small>${money(x[1])}</div>`).join('')}</div><small>Money received includes debt payments.${other?` ${money(other)} in debt payments has no method recorded.`:''} Expenses are not subtracted. Still owed in total: ${money(owed())}.</small>`}
 const paySubmit=submit;submit=function(f,v,i){const x=f==='pay'&&d.debts[i],r=paySubmit(f,v,i);if(!r&&x&&x.log?.length){x.log[x.log.length-1].via=v.via;save()}return r};
@@ -670,14 +670,14 @@ new MutationObserver(themeFields).observe(document.body,{childList:true,subtree:
 <dialog id="shopdlg" aria-label="Shop profile"></dialog>
 <script>
 const COLOURS=['#e8a822','#4fbfa8','#f08a6b','#6db3f2','#b79cf0'],prof=()=>d.profile||(d.profile={}),safeLogo=()=>String(prof().logo||'').startsWith('data:image/')?prof().logo:'';
-const payLine=()=>prof().till?`Pay by M-Pesa: ${prof().till}`:'';
+const payLine=()=>{const p=prof();return[p.till&&`M-Pesa Till: ${p.till}`,p.paybill&&`M-Pesa Paybill: ${p.paybill}${p.account?`, Account: ${p.account}`:''}`,p.bank&&`Bank: ${p.bank}`].filter(Boolean).join('\n')};
 const contact=()=>[prof().phone,prof().location].filter(Boolean).join(' | ');
-const receiptText=t=>[d.shop||'Receipt',prof().tagline,contact(),'',custName(t)?`Customer: ${custName(t)}`:null,t.name,`Total: ${money(t.amt)} (${t.pay})`,ymd(t.at),payLine(),'',prof().thanks||'Thank you!'].filter(x=>x!==undefined&&x!==null).join('\n').replace(/\n{3,}/g,'\n\n');
+const receiptText=t=>[d.shop||'Receipt',prof().tagline,contact(),'',custName(t)?`Customer: ${custName(t)}`:null,t.name,`Total: ${money(t.amt)} (${payText(t)})`,ymd(t.at),payLine(),'',prof().thanks||'Thank you!'].filter(x=>x!==undefined&&x!==null).join('\n').replace(/\n{3,}/g,'\n\n');
 const accent=()=>{const c=prof().accent;if(COLOURS.includes(c))document.documentElement.style.setProperty('--gold',c);else document.documentElement.style.removeProperty('--gold')};
 const others=()=>{try{const a=JSON.parse(localStorage.getItem(KEY+'-shops'));return Array.isArray(a)?a:[]}catch(e){return[]}};
 let draft={};
 function openShop(){const p=prof();draft={logo:safeLogo(),accent:p.accent||COLOURS[0]};const f=(id,label,val,type='text',extra='')=>`<label for="p_${id}">${label}</label><input id="p_${id}" type="${type}" value="${esc(val??'')}" ${extra}>`;
-shopdlg.innerHTML=`<h2>Shop profile</h2><small>Only the name is required.</small>${f('shop','Shop name',d.shop,'text','required maxlength="40"')}<label>Logo or photo</label><div id="prev">${draft.logo?`<img src="${esc(draft.logo)}" alt="Your logo">`:''}</div><input type="file" id="p_logo" accept="image/*" aria-label="Choose a logo">${f('tagline','Tagline',p.tagline,'text','maxlength="60"')}${f('kind','Type of business (bakery, salon…)',p.kind)}${f('phone','Phone number',p.phone,'tel')}${f('location','Location',p.location)}${f('till','M-Pesa Till or Paybill (with account)',p.till)}${f('thanks','Thank-you message on receipts',p.thanks,'text','maxlength="100"')}${f('target','Daily sales target (KES)',p.target,'number','min="0"')}${f('notes','Private notes',d.notes)}
+shopdlg.innerHTML=`<h2>Shop profile</h2><small>Only the name is required.</small>${f('shop','Shop name',d.shop,'text','required maxlength="40"')}<label>Logo or photo</label><div id="prev">${draft.logo?`<img src="${esc(draft.logo)}" alt="Your logo">`:''}</div><input type="file" id="p_logo" accept="image/*" aria-label="Choose a logo">${f('tagline','Tagline',p.tagline,'text','maxlength="60"')}${f('kind','Type of business (bakery, salon…)',p.kind)}${f('phone','Phone number',p.phone,'tel')}${f('location','Location',p.location)}${f('till','M-Pesa Till number',p.till)}${f('paybill','M-Pesa Paybill number',p.paybill)}${f('account','Paybill account number',p.account)}${f('bank','Bank details (bank name and account, or bank Paybill)',p.bank)}${f('thanks','Thank-you message on receipts',p.thanks,'text','maxlength="100"')}${f('target','Daily sales target (KES)',p.target,'number','min="0"')}${f('notes','Private notes',d.notes)}
 <label>Accent colour</label><div class="sw">${COLOURS.map((c,i)=>`<button type="button" data-col="${c}" style="background:${c}" aria-label="Colour ${i+1}" aria-pressed="${c===draft.accent}"></button>`).join('')}</div><button type="button" class="main" data-shop="save">Save profile</button><button type="button" data-shop="shut">Cancel</button>
 <h2>Your shops <span class="pro">Pro</span></h2>${isPro()?others().map((s,i)=>`<button type="button" data-shop="go" data-i="${i}">Switch to ${esc(s.shop||'Unnamed shop')}</button>`).join('')+'<input id="p_new" placeholder="Name of another shop" aria-label="Name of another shop"><button type="button" data-shop="add">Add shop</button><small>Each shop has its own records and backup.</small>':'<button type="button" data-unlock>Unlock to add more shops</button>'}`;
 document.body.classList.remove('open');shopdlg.showModal()}
@@ -689,7 +689,7 @@ img.onerror=()=>{shopdlg.querySelector('#prev').textContent='That picture could 
 shopdlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset,val=id=>shopdlg.querySelector('#p_'+id).value.trim();
 if(k.col){draft.accent=k.col;shopdlg.querySelectorAll('[data-col]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
 if('unlock'in k)return shopdlg.close();
-if(k.shop==='save'){if(!val('shop')){const n=shopdlg.querySelector('#p_shop');n.reportValidity();return}d.shop=val('shop');d.notes=val('notes');Object.assign(prof(),draft,{target:+val('target')||0},Object.fromEntries(['tagline','kind','phone','location','till','thanks'].map(k=>[k,val(k)])));note='Shop profile saved.';save();accent()}
+if(k.shop==='save'){if(!val('shop')){const n=shopdlg.querySelector('#p_shop');n.reportValidity();return}d.shop=val('shop');d.notes=val('notes');Object.assign(prof(),draft,{target:+val('target')||0},Object.fromEntries(['tagline','kind','phone','location','till','paybill','account','bank','thanks'].map(k=>[k,val(k)])));note='Shop profile saved.';save();accent()}
 else if(k.shop==='go'){const s=others()[k.i];try{switchShop(upgrade(s),+k.i)}catch(x){note='That shop could not be opened.'}}
 else if(k.shop==='add'){const name=val('new');if(!name)return;switchShop(Object.assign(fresh(),{type:d.type,shop:name,toured:true}))}
 else if(k.shop!=='shut')return;
@@ -760,6 +760,74 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-sec-open]')){do
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(lock&&!screenLocked&&hiddenAt&&Date.now()-hiddenAt>60000)lockUp()});
 if(lock){screenLocked=true;document.body.classList.add('shut');setTimeout(lockUp,2300)}
 </script><script>if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+const partsOf=t=>t.pays||[{via:t.pay,amt:t.amt}];
+function payText(t){return (t.pays?t.pays.map(p=>`${p.via} ${money(p.amt)}`).join(' + '):t.pay)+(t.ref?`, ref ${t.ref}`:'')}
+function saleSync(){const f=app.querySelector('[data-f=sale]');if(!f?.pay2)return;const s=d.stock[f.item.value];if(!s)return;
+const total=(+f.n.value||0)*(f.price.value===''?s.sell||0:+f.price.value),two=f.pay2.value,x=two?+f.amt2.value||0:0,parts=[[f.pay.value,total-x],...(two?[[two,x]]:[])],has=v=>parts.some(p=>p[0]===v);
+f.amt2.hidden=!two;f.querySelector('#sum').textContent=`Total ${money(total)}${two?`: ${parts.map(p=>`${p[0]} ${money(p[1])}`).join(' + ')}`:''}`;
+f.ref.hidden=!(has('M-Pesa')||has('Bank'));f.ref.placeholder=has('M-Pesa')?'M-Pesa code (optional)':'Bank reference (optional)';
+const cash=parts.find(p=>p[0]==='Cash'),box=f.querySelector('#cashbox');box.hidden=!cash;const given=box.querySelector('input').value,back=+given-(cash?cash[1]:0);
+box.querySelector('b').textContent=!cash||given===''?'':back<0?`Short by ${money(-back)}`:`Change: ${money(back)}`;
+f.who.required=has('On credit');f.who.placeholder=has('On credit')?'Customer name (needed for credit)':'Customer name (optional)'}
+const splitDraw=draw;draw=function(){splitDraw();if(!d.type)return;const f=app.querySelector('[data-f=sale]');
+if(f){f.querySelector('.pays').insertAdjacentHTML('afterend',`<p id="sum" style="margin:0;font-weight:600" aria-live="polite"></p><details><summary>Split payment</summary><select name="pay2" aria-label="Also paid by"><option value="">No split</option>${['Cash','M-Pesa','Bank','On credit'].map(w=>`<option>${w}</option>`).join('')}</select><input name="amt2" type="number" inputmode="decimal" min="1" step="any" placeholder="Amount paid this second way" aria-label="Second amount" hidden></details><div id="cashbox" style="display:grid;gap:6px"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Cash given (to work out change)" aria-label="Cash given"><b role="status"></b></div><input name="ref" maxlength="30" autocapitalize="characters" autocomplete="off" aria-label="Transaction reference">`);saleSync();setTimeout(saleSync)}
+const e=app.querySelector('#edit');if(e&&editing?.kind==='sale'){if(editing.pays){const sel=e.pay;sel.nextElementSibling?.classList.contains('pick')&&sel.nextElementSibling.remove();sel.outerHTML=`<input type="hidden" name="pay" value="${esc(editing.pay)}"><small>Split: ${esc(payText(editing))}. To change how it was paid, delete and record it again.</small>`}
+e.querySelector('button.main').insertAdjacentHTML('beforebegin',`<input name="ref" maxlength="30" placeholder="Transaction code (optional)" aria-label="Transaction reference" value="${esc(editing.ref||'')}">`)}};
+['input','change','click'].forEach(k=>document.addEventListener(k,e=>{if(e.target.closest?.('[data-f=sale], #sheet'))setTimeout(saleSync)}));
+const splitSubmit=submit;submit=function(f,v,i){if(f!=='sale')return splitSubmit(f,v,i);
+const s=d.stock[v.item],total=+v.n*(v.price===''?s?.sell||0:+v.price),x=+v.amt2,first=v.pay;let pays=null;
+if(v.pay2){if(v.pay2===first)return note='Pick a different second way to pay.';if(!(x>0&&x<total))return note=`The second amount must be less than ${money(total)}.`;pays=[{via:first,amt:total-x},{via:v.pay2,amt:x}];if(v.pay2==='On credit')v.pay='On credit'}
+const old=new Set(d.tx.map(t=>t.id)),r=splitSubmit(f,v,i);if(r)return r;const t=d.tx.find(y=>y.id&&!old.has(y.id));if(!t)return r;
+const ref=(v.ref||'').trim().toUpperCase();if(ref&&(pays||[{via:t.pay}]).some(p=>p.via==='M-Pesa'||p.via==='Bank'))t.ref=ref;
+if(pays){t.pays=pays;t.pay=pays.map(p=>p.via).join(' + ');const debt=d.debts.find(y=>y.sale===t.id),c=pays.find(p=>p.via==='On credit');if(debt&&c)debt.amt=c.amt}
+if(saved)saved.after=JSON.stringify(d);save();return r};
+const splitEdit=saveEdit;saveEdit=function(v){const t=editing,ref=(v.ref||'').trim().toUpperCase();
+if(!t.pays){const r=splitEdit(v);if(!r&&t.kind==='sale'){ref?t.ref=ref:delete t.ref;save()}return r}
+const n=+v.n,amt=n*+v.price,second=t.pays[1].amt,who=(v.who||'').trim(),debt=d.debts.find(y=>y.sale===t.id),ci=t.pays.findIndex(p=>p.via==='On credit'),next=[{...t.pays[0],amt:amt-second},t.pays[1]];
+if(next[0].amt<=0)return`The total must be more than ${money(second)}.`;if(ci>=0&&!who)return'Type the customer’s name.';if(debt&&next[ci].amt<debt.paid)return`They already paid ${money(debt.paid)}.`;
+const item=d.stock.find(y=>y.name===t.item);if(item&&item.qty!=null&&t.tracked!==false){if(n-t.n>item.qty)return`Only ${item.qty} more in stock.`;item.qty-=n-t.n}
+if(debt){debt.amt=next[ci].amt;debt.name=who}const usual=(t.amt+(t.disc||0))/t.n;Object.assign(t,{who,pays:next,cost:(t.cost||0)/t.n*n,n,amt,disc:usual*n-amt,name:`${n} × ${t.item}`});ref?t.ref=ref:delete t.ref;if(v.date!==ymd(t.at))t.at=noon(v.date);order();editing=null;note='Record updated.';save()};
+</script>
+<style>#sug{display:none;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;margin:-4px 0 4px}#sug button{display:flex;justify-content:space-between;width:100%;border:0;border-radius:0;background:none;text-align:left;padding:12px 14px}#sug small{display:block;padding:8px 14px 0}#sinfo{display:block;margin:4px 2px}#recs mark{background:var(--gold);color:#0a1c39;border-radius:4px}#none{display:grid;gap:8px;padding:14px;text-align:center}</style>
+<script>
+const RK=()=>KEY+'-recent',recent=()=>{try{const a=JSON.parse(localStorage.getItem(RK()));return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]}catch(e){return[]}};
+const remember=v=>{v=v.trim();if(v.length<2)return;try{localStorage.setItem(RK(),JSON.stringify([v,...recent().filter(x=>x.toLowerCase()!==v.toLowerCase())].slice(0,5)))}catch(e){}};
+const norm=v=>String(v).toLowerCase().replace(/(\d),(\d)/g,'$1$2').trim();
+function distance(a,b){const m=[...Array(a.length+1)].map((_,i)=>[i]);for(let j=1;j<=b.length;j++)m[0][j]=j;
+for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])m[i][j]=Math.min(m[i][j],m[i-2][j-2]+1)}return m[a.length][b.length]}
+const close=(word,hay)=>{if(word.length<3||/\d/.test(word))return false;const max=word.length<6?1:2;return hay.split(/[^a-z-]+/).some(w=>w&&(distance(word,w)<=max||distance(word,w.slice(0,word.length))<=max))};
+const haystack=t=>norm(`${t.name} ${custName(t)} ${t.pay||''} ${t.ref||''} ${t.amt} ${new Date(t.at).toLocaleDateString('en-KE',{day:'numeric',month:'long',year:'numeric'})}`);
+const inFilter=(t,f)=>f==='All'||(f==='Sales'&&t.kind==='sale')||(f==='Expenses'&&t.kind!=='sale')||(f==='On credit'&&(t.pay||'').includes('On credit'));
+function find(){const words=norm(q).split(/\s+/).filter(Boolean),all=d.tx.map((t,i)=>[t,i,haystack(t)]);
+let hits=all.filter(x=>words.every(w=>x[2].includes(w))),fuzzy=false;
+if(!hits.length&&words.length){hits=all.filter(x=>words.every(w=>x[2].includes(w)||close(w,x[2])));fuzzy=hits.length>0}return{hits,fuzzy,words}}
+const mark=(text,words)=>{const w=words.filter(x=>x.length>1).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));return w.length?text.split(new RegExp(`(${w.join('|')})`,'i')).map((p,i)=>i%2?`<mark>${esc(p)}</mark>`:esc(p)).join(''):esc(text)};
+list=function(){const box=app.querySelector('#recs');if(!box)return;const{hits,fuzzy,words}=find(),view=hits.filter(x=>inFilter(x[0],filt));
+box.innerHTML=view.slice(0,shown).map(([t,i])=>row(t.kind==='sale'?'↑':'↓',mark(t.name,words),`${short(new Date(t.at),{day:'numeric',month:'short'})}${t.pay?', '+esc(t.pay):''}${custName(t)?', '+mark(custName(t),words):''}${t.ref&&words.length?', '+mark(t.ref,words):''}<br><button data-edit="${i}">Edit</button>`,`<b class="${t.kind}">${money(t.amt)}</b><button data-a="del" data-i="${i}" aria-label="Delete record">✕</button>`)).join('');
+if(!view.length)box.innerHTML=`<li id="none"><b>${q?`Nothing found for “${esc(q)}”`:'No records here yet'}</b><small>${hits.length?`There are ${hits.length} under All.`:'Try an item, a customer name or a transaction code.'}</small>${hits.length&&filt!=='All'?'<button data-find="all">Show all results</button>':''}${q?'<button data-find="clear">Clear search</button>':'<button data-t="Sales">Record a sale</button>'}</li>`;
+app.querySelectorAll('[data-filt]').forEach(b=>b.textContent=b.dataset.filt+(q?` (${hits.filter(x=>inFilter(x[0],b.dataset.filt)).length})`:''));
+const info=app.querySelector('#sinfo');if(info)info.textContent=q?`${fuzzy?'Showing close matches. ':''}${view.length} result${view.length===1?'':'s'} in all your records`:'Searches items, expenses, customers, payment, code, amount and date';
+const more=app.querySelector('#more');if(more)more.hidden=view.length<=shown};
+function suggest(){const box=app.querySelector('#sug');if(!box)return;const n=norm(q);let html='';
+if(!n){const r=recent();if(r.length)html=`<small>Recent searches</small>${r.map(x=>`<button type="button" data-term="${esc(x)}">${esc(x)}</button>`).join('')}<button type="button" data-find="forget">Clear recent searches</button>`}
+else{const pool=new Map();d.tx.forEach(t=>[[t.item||t.name,t.kind==='sale'?'Item':'Expense'],[custName(t),'Customer'],[t.ref,'Code']].forEach(([v,k])=>{if(v)pool.set(v,k)}));
+let m=[...pool].filter(([v])=>norm(v).includes(n));if(!m.length)m=[...pool].filter(([v])=>close(n,norm(v)));
+html=m.filter(([v])=>norm(v)!==n).slice(0,5).map(([v,k])=>`<button type="button" data-term="${esc(v)}"><span>${esc(v)}</span><small style="padding:0">${k}</small></button>`).join('')}
+box.innerHTML=html;box.style.display=html&&document.activeElement?.id==='q'?'block':'none'}
+const findDraw=draw;draw=function(){findDraw();if(!d.type||tab!=='Home')return;const i=app.querySelector('#q');if(!i)return;
+i.placeholder='Search item, customer, code…';i.setAttribute('autocomplete','off');i.insertAdjacentHTML('afterend','<small id="sinfo" role="status"></small><div id="sug"></div>');list()};
+document.addEventListener('focusin',e=>{if(e.target.id==='q')suggest()});
+document.addEventListener('focusout',e=>{if(e.target.id!=='q')return;remember(e.target.value);const b=app.querySelector('#sug');if(b)b.style.display='none'});
+document.addEventListener('input',e=>{if(e.target.id==='q'){shown=30;suggest()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='q'&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();e.target.blur()}});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#sug'))e.preventDefault()});
+document.addEventListener('mousedown',e=>{if(e.target.closest('#sug'))e.preventDefault()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-term],[data-find]');if(!b)return;const i=app.querySelector('#q'),k=b.dataset.find;
+if(k==='all'){filt='All';return draw()}
+if(k==='forget'){try{localStorage.removeItem(RK())}catch(x){}return suggest()}
+q=k==='clear'?'':b.dataset.term;shown=30;if(i)i.value=q;remember(q);list();i?.blur()});
+</script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,2900-(Date.now()-started)))},50);
 </script>
