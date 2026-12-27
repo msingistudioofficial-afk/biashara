@@ -45,6 +45,30 @@ fieldset{border:1px solid var(--line);border-radius:18px;padding:8px;margin:0;di
 .calc{background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:12px;font-weight:600}
 :focus-visible{outline:3px solid var(--gold)}
 </style></head><body>
+<style>
+#splash{position:fixed;inset:0;z-index:20;background:#fcfaf5;color:#0a1c39;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity .45s,visibility .45s}
+#splash.done{opacity:0;visibility:hidden}
+#splash svg{width:150px;overflow:visible}
+#splash rect{transform-box:fill-box;transform-origin:bottom;animation:rise .6s cubic-bezier(.2,.9,.25,1.2) both;animation-delay:var(--t)}
+#splash .in{transform-origin:top}
+#splash b{font-size:1.3rem;letter-spacing:.32em;padding-left:.32em;animation:word .7s 1s both}
+@keyframes rise{from{transform:scaleY(0)}}
+@keyframes word{from{opacity:0;transform:translateY(10px);letter-spacing:.6em}}
+@media(prefers-reduced-motion:reduce){#splash *,#loader *{animation:none!important}}
+#loader{position:fixed;inset:0;z-index:19;background:var(--bg);color:var(--ink);padding:calc(24px + env(safe-area-inset-top,0px)) 16px;display:flex;flex-direction:column;gap:12px}
+.sk{border-radius:18px;background:var(--line);animation:pulse 1.2s ease-in-out infinite;flex:none}@keyframes pulse{50%{opacity:.45}}
+#wait{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px auto;text-align:center}#wait i{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--gold);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .08s,filter .08s}button:active:not(:disabled),summary:active{transform:scale(.95);filter:brightness(.88)}
+</style>
+<div id="splash" role="img" aria-label="Msingi Studio"><svg viewBox="401 538 1126 872"><g fill="#0a1c39"><rect x="401" y="538" width="200" height="872" style="--t:0s"/><rect x="1330" y="538" width="197" height="872" style="--t:.1s"/><rect class="in" x="627" y="680" width="203" height="374" style="--t:.35s"/><rect class="in" x="1101" y="680" width="203" height="374" style="--t:.45s"/></g><rect x="862" y="966" width="203" height="444" fill="#e8a822" style="--t:.7s"/></svg><b>MSINGI STUDIO</b></div>
+<div id="loader"><div class="sk" style="height:44px;width:60%"></div><div class="sk" style="height:140px"></div><div id="wait" role="status"><i></i><span>Loading your records…</span></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div></div>
+<script>
+const started=Date.now();
+setTimeout(()=>{const w=document.getElementById('wait');if(w)w.innerHTML='<span>This is taking longer than usual.</span><button onclick="location.reload()">Try again</button>'},12000);
+document.addEventListener('touchstart',()=>{},{passive:true});
+document.addEventListener('click',e=>{if(e.target.closest('button')&&navigator.userActivation?.isActive)navigator.vibrate?.(10)},true);
+</script>
+
 <main><div id="app"></div></main>
 <nav id="nav"></nav>
 <script>
@@ -122,7 +146,6 @@ if(a==='shop'||a==='maker'){d.type=a;tab='Home'}
 if(a==='switch')delete d.type;
 if(a==='del'){const [x]=d.tx.splice(i,1),s=d.stock.find(y=>y.name===x.item);if(s&&s.qty!=null&&x.tracked!==false)s.qty+=x.n;if(x.id)d.debts=d.debts.filter(y=>y.sale!==x.id);note='Record deleted.'}
 save();draw()});
-draw();
 </script><style>
 body:not([data-v=Home]) .top svg{display:none}
 .top .burger{flex:none;width:44px;padding:8px;margin-right:10px}
@@ -209,17 +232,9 @@ nav.querySelectorAll('[data-t=Sales],[data-t=Expenses],[data-t=Ingredients]').fo
 const home={Sales:'Home',Expenses:'Home',Ingredients:'Stock'}[tab];if(home)nav.querySelector(`[data-t=${home}]`).setAttribute('aria-current','page');
 const pair=['Sales','Expenses'].includes(tab)?[['Sales','Sale'],['Expenses','Expense']]:maker()&&['Stock','Ingredients'].includes(tab)?[['Stock','Products'],['Ingredients','Ingredients']]:null;
 if(pair)app.querySelector('.top').insertAdjacentHTML('afterend',`<div class="chips" style="grid-template-columns:1fr 1fr">${pair.map(([t,l])=>`<button data-t="${t}" aria-pressed="${t===tab}">${l}</button>`).join('')}</div>`)};
-theme();draw();
+theme();
 </script>
 <style>
-#splash{position:fixed;inset:0;z-index:20;background:#fcfaf5;color:#0a1c39;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity .45s,visibility .45s}
-#splash.done{opacity:0;visibility:hidden}
-#splash svg{width:150px;overflow:visible}
-#splash rect{transform-box:fill-box;transform-origin:bottom;animation:rise .6s cubic-bezier(.2,.9,.25,1.2) both;animation-delay:var(--t)}
-#splash .in{transform-origin:top}
-#splash b{font-size:1.3rem;letter-spacing:.32em;padding-left:.32em;animation:word .7s 1s both}
-@keyframes rise{from{transform:scaleY(0)}}
-@keyframes word{from{opacity:0;transform:translateY(10px);letter-spacing:.6em}}
 nav{overflow:hidden;gap:4px}
 nav button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 4px;white-space:nowrap}
 nav button[aria-current=page]{flex:2.3 1 0}
@@ -231,7 +246,7 @@ nav .pop{animation:grow .35s ease-out}.pop span{animation:label .35s ease-out}.p
 @keyframes hop{50%{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){#splash *,nav *,nav .pop{animation:none!important}}
 </style>
-<div id="splash" role="img" aria-label="Msingi Studio"><svg viewBox="401 538 1126 872"><g fill="#0a1c39"><rect x="401" y="538" width="200" height="872" style="--t:0s"/><rect x="1330" y="538" width="197" height="872" style="--t:.1s"/><rect class="in" x="627" y="680" width="203" height="374" style="--t:.35s"/><rect class="in" x="1101" y="680" width="203" height="374" style="--t:.45s"/></g><rect x="862" y="966" width="203" height="444" fill="#e8a822" style="--t:.7s"/></svg><b>MSINGI STUDIO</b></div>
+
 <script>
 const ICONS={Home:'<path d="M2 11 12 2l10 9v2h-3v9h-4v-4H9v4H5v-9H2z"/><path class="au" d="M9 15h6v7H9z"/>',Stock:'<path d="M2 13h9v9H2zM13 13h9v9h-9z"/><path class="au" d="M7.5 2h9v9h-9z"/>',Debts:'<path d="M3 2h12v7a7 7 0 0 0-4 11v2H3zM6 6v2h6V6zm0 5v2h4v-2z" fill-rule="evenodd"/><circle class="au" cx="17" cy="16" r="6"/>',Insights:'<path d="M2 3h4v19H2zM18 3h4v19h-4zM7 6h3v8H7zM14 6h3v8h-3z"/><path class="au" d="M10.5 12h3v10h-3z"/>'};
 const hello=()=>{const h=new Date().getHours();return h<5?'Habari za usiku':h<12?'Habari za asubuhi':h<16?'Habari za mchana':h<19?'Habari za jioni':'Habari za usiku'};
@@ -241,7 +256,7 @@ let last='';
 const styled=draw;
 draw=function(){styled();greet();
 nav.querySelectorAll('button').forEach(b=>{const label=b.textContent,on=b.hasAttribute('aria-current');b.setAttribute('aria-label',label);b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[b.dataset.t]}</svg><span>${label}</span>`;if(on&&last&&last!==b.dataset.t)b.classList.add('pop');if(on)last=b.dataset.t})};
-draw();setInterval(greet,60000);
+setInterval(greet,60000);
 let sure=null;
 window.addEventListener('click',e=>{const b=e.target.closest('button[data-a=del]');if(!b){sure=null;return}
 const t=d.tx[b.dataset.i],debt=t.id&&d.debts.find(y=>y.sale===t.id);
@@ -315,7 +330,6 @@ if(bad){note=bad.x?`Not enough ${bad.x.name}: ${bad.x.qty} ${bad.x.unit} left.`:
 else if(batch!==p){batch=p;app.querySelector('#made')?.parentNode.remove();b.insertAdjacentHTML('beforebegin',`<span style="display:block">How many did you actually make?<input id="made" type="number" min="0" step="any" value="${p.makes*mult}"></span>`);b.textContent=`Save batch, uses ${need.map(n=>`${n.g.used} ${n.x.unit} ${n.x.name}`).join(', ')}`;return}
 else{need.forEach(n=>n.x.qty=Math.round((n.x.qty-n.g.used)*1000)/1000);const made=+app.querySelector('#made').value;p.qty=(p.qty||0)+made;batch=null;note=`Batch added: ${made} made.`;save()}
 draw();scrollTo(0,0)}});
-draw();
 </script>
 <script>
 let pending=null,fileMsg='';
@@ -331,7 +345,6 @@ r.readAsText(input.files[0])});
 document.addEventListener('click',e=>{const u=e.target.closest('button')?.dataset.u;if(!u)return;
 if(u==='yes'&&pending){d=pending;locked=false;tab='Home';ed=editing=receipt=null;q='';filt='All';day=new Date();note='Backup restored.';out='';save();theme();document.body.classList.remove('open');pending=null;fileMsg='';draw();scrollTo(0,0)}
 else{pending=null;fileMsg='';refresh()}});
-draw();
 </script>
 <style>
 #recs b.exp,#recs b.buy,#day b.exp,#day b.buy{color:#d64535}
@@ -359,12 +372,10 @@ const openPeek=()=>{pick7=0;peekDraw();peek.showModal()};
 document.addEventListener('click',e=>{if(e.target===peek)return peek.close();if(e.target.closest('[data-peek]'))return openPeek();const b=e.target.closest('button');if(!b)return;
 if('peekclose' in b.dataset)peek.close();if(b.dataset.day){pick7=+b.dataset.day;peekDraw();peek.querySelector(`[data-day="${pick7}"]`).focus()}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-peek]')){e.preventDefault();openPeek()}});
-draw();
 </script><script>
 const leftDraw=draw;draw=function(){leftDraw();if(!d.type||tab!=='Stock')return;[...app.querySelector('ul').children].forEach((li,i)=>{const x=d.stock[i];if(x)li.querySelector('small').insertAdjacentHTML('beforeend',`<button type="button" data-correct="${i}">Correct count</button><span hidden style="margin-top:6px">Number left<input data-left="${i}" type="number" min="0" step="any" inputmode="decimal" value="${x.qty??''}" placeholder="Not counted" aria-label="Number of ${esc(x.name)} left"></span>`)})};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-correct]');if(!b)return;const box=b.nextElementSibling;box.hidden=false;box.style.display='block';b.hidden=true;box.querySelector('input').focus()});
 document.addEventListener('change',e=>{const i=e.target.dataset.left;if(i===undefined)return;const x=d.stock[i];x.qty=e.target.value===''?null:Math.max(0,+e.target.value);note=`${x.name} updated.`;save();draw()});
-draw();
 </script><script>
 let startTour=()=>{},firstTour=()=>{};
 const tourDrawApp=draw;draw=function(){tourDrawApp();firstTour()};
@@ -441,7 +452,6 @@ const wayDraw=draw;draw=function(){wayDraw();if(!d.type)return;
 if(tab==='Debts')app.querySelectorAll('[data-f=pay]').forEach(f=>f.insertAdjacentHTML('afterbegin',`<select name="via" aria-label="Paid with">${WAYS.map(w=>`<option>${w}</option>`).join('')}</select>`));
 if(tab==='Home'){const n=new Date(),h=app.querySelector('.hero');if(h)h.insertAdjacentHTML('afterend',`<details><summary>Today’s money</summary>${money4(at(n.getFullYear(),n.getMonth(),n.getDate()),at(n.getFullYear(),n.getMonth(),n.getDate()+1))}</details>`)}
 if(tab==='Insights'){const g=app.querySelector('.stats');if(g)g.insertAdjacentHTML('afterend',`<h2>How you were paid</h2>${money4(...range())}`)}};
-draw();
 </script><script>
 const PROKEY=KEY+'-pro';let proCode='';try{proCode=localStorage.getItem(PROKEY)||''}catch(e){}
 function validCode(v){const m=/^MS-?([A-Z2-9]{6})-?([A-Z2-9]{4})$/.exec(String(v).toUpperCase().replace(/\s/g,''));if(!m)return false;const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let h=2166136261;for(const c of 'QTGZ3VMQ5CV2R2WW'+m[1])h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;let o='';for(let i=0;i<4;i++){o+=A[h%A.length];h=Math.floor(h/A.length)}return o===m[2]}
@@ -493,7 +503,6 @@ if(k.unrec){recur().splice(k.unrec,1);save();draw()}
 if('list'in k)copy(restock());
 if('stockcsv'in k){const text=csv([['Type','Name','Quantity','Unit','Cost KES','Selling KES'],...d.stock.map(x=>['Item',x.name,x.qty,'',x.buy,x.sell]),...ings().map(x=>['Ingredient',x.name,x.qty,x.unit,x.paid,''])]);
 try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download='msingi-stock.csv';a.click()}catch(x){}copy(text);menu()}});
-draw();
 </script>
 <dialog id="unlock" aria-labelledby="unlockh" style="width:min(380px,calc(100% - 32px));border:1px solid var(--line);border-radius:24px;padding:20px;background:var(--bg);color:var(--ink)"><h2 id="unlockh">Unlock Msingi Pro</h2><p>Buy Pro on Selar, then ask Msingi Studio for your code.</p><small>WhatsApp: +254 180 078689<br>msingistudio.official@gmail.com</small><input id="code" placeholder="MS-XXXXXX-XXXX" aria-label="Unlock code" autocapitalize="characters" autocomplete="off" style="margin:10px 0"><small id="codemsg" role="alert"></small><button class="main" data-code="ok" style="width:100%;margin-bottom:8px">Unlock</button><button data-code="no" style="width:100%">Not now</button></dialog>
 <script>
@@ -513,7 +522,6 @@ if(tab==='Debts'){const l=app.querySelector('#lang');if(l){l.previousElementSibl
 if(tab==='Insights'){['This month vs last month','Best seller and best margin','Expenses by category'].forEach(drop);app.insertAdjacentHTML('beforeend',lockedCard('Month comparisons and categories'))}
 if(tab==='Stock'){const list=app.querySelector('[data-list]');if(list){list.nextElementSibling.remove();list.remove()}const s=app.querySelector('.stats');if(s){s.previousElementSibling.remove();s.remove()}app.querySelectorAll('[data-scale]').forEach(x=>x.remove());app.querySelector('ul').insertAdjacentHTML('beforebegin',lockedCard('Stock value, restock list and batch scaling'))}};
 const lockMenu=menu;menu=function(){lockMenu();drawer.querySelectorAll('details').forEach(x=>{if(x.querySelector('summary').textContent==='Msingi Pro')x.innerHTML='<summary>Msingi Pro</summary>'+(isPro()?`<p>Pro is unlocked on this phone.<br>Code: MS-••••••-${esc(proCode.replace(/\s/g,'').slice(-4).toUpperCase())}</p><button data-forget>Remove code from this phone</button>`:'<p>Reminders, credit history, comparisons, stock value, restock list, CSV exports and batch scaling.</p><button data-unlock>Enter unlock code</button>')})};
-draw();
 </script>
 <style>
 .top [data-t=Sales]{display:none}
@@ -545,7 +553,6 @@ if(f&&k.step){f.n.value=Math.max(1,(+f.n.value||0)+ +k.step)}
 if('unsave'in k&&saved){if(JSON.stringify(d)===saved.after){d=JSON.parse(saved.before);receipt=editing=null;note='Undone.';save()}else note='Could not undo because your records have changed since.';hideToast();draw()}});
 const toastSubmit=submit;submit=function(f,v,i){const before=JSON.stringify(d),r=toastSubmit(f,v,i);
 if(!r&&(f==='sale'||f==='exp')){saved={before,after:JSON.stringify(d)};toast.querySelector('span').textContent=`${f==='sale'?'Sale':'Expense'} saved: ${money(f==='sale'&&receipt?receipt.amt:+v.amt)}`;toast.style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,8000)}return r};
-draw();
 </script><style>#recs [data-a=del]{display:none}.attn{border:1px solid var(--gold);border-radius:20px;padding:10px;display:grid;gap:8px}.attn h2{margin:0}.del{list-style:none;padding:0}.del button{color:#d64535;width:100%}</style>
 <script>
 let formStep=0;
@@ -565,7 +572,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(b
 if(e.target.closest('[data-a=edit],[data-a=cancel],[data-t]')){formStep=0;app.querySelector('[data-f=item]')?.showStep?.()}});
 document.addEventListener('keydown',e=>{const f=e.target.closest?.('[data-f=item]');if(e.key==='Enter'&&f?.go&&formStep<2&&e.target.matches('input')){e.preventDefault();f.go(1)}});
 document.addEventListener('submit',e=>{if(e.target.dataset.f==='item'&&!d.stock.some(x=>!x)){const f=app.querySelector('[data-f=item]');if(f&&!f.name.value){formStep=0;f.showStep?.()}}});
-draw();
 </script>
 <style>
 #drawer{width:min(340px,90%)}
@@ -625,7 +631,6 @@ const gooDraw=draw;draw=function(){gooDraw();if(!d.type)return;
 if(tab==='Sales'||tab==='Expenses'){nav.querySelector('[aria-current]')?.removeAttribute('aria-current');nav.querySelector('.fab').setAttribute('aria-current','page')}
 placeBlob()};
 addEventListener('resize',()=>{blobAt=null;placeBlob()});
-draw();
 </script><style>
 input[type=checkbox]{accent-color:var(--ink)}
 .pick{display:flex!important;align-items:center;justify-content:space-between;gap:10px;text-align:left}.pick::after{content:'\203a';color:var(--mute);font-size:1.3rem;transform:rotate(90deg)}
@@ -701,13 +706,11 @@ const link=app.querySelector('a.btn[href^="https://wa.me"]');if(link&&receipt){l
 if(tab==='Stock'&&d.stock.length){const text=[`${d.shop||'Our'} price list`,contact(),'',...d.stock.map(x=>`${x.name}: ${money(x.sell||0)}`),'',payLine()].join('\n');app.querySelector('ul').insertAdjacentHTML('beforebegin',isPro()?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Share price list on WhatsApp</a>`:'<button data-unlock>Share price list <span class="pro">Pro</span></button>')}};
 const shopMenu=menu;menu=function(){shopMenu();const box=[...drawer.querySelectorAll('details')].find(x=>x.querySelector('summary').textContent==='Shop profile');if(!box)return;[...box.children].slice(1).forEach(x=>x.remove());box.insertAdjacentHTML('beforeend','<button data-openshop>Edit shop profile</button>')};
 document.addEventListener('click',e=>{if(e.target.closest('[data-openshop]'))openShop();if(e.target.closest('[data-image]')&&receipt&&isPro())receiptImage(receipt)});
-draw();
 </script>
 <script>
 const nameDraw=draw;draw=function(){nameDraw();if(!d.type)return;const f=app.querySelector('[data-f=sale], #edit');if(!f?.who)return;
 const names=[...new Set([...d.tx.map(custName),...d.debts.map(x=>x.name.trim())].filter(Boolean))];
 f.who.setAttribute('list','names');f.who.setAttribute('autocomplete','off');f.insertAdjacentHTML('beforeend',`<datalist id="names">${names.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>`)};
-draw();
 </script>
 <dialog id="restored" aria-labelledby="restoredh" style="width:min(360px,calc(100% - 32px));border:1px solid var(--line);border-radius:24px;padding:20px;text-align:center;background:var(--bg);color:var(--ink)"><div aria-hidden="true" style="width:60px;height:60px;margin:auto;border-radius:50%;background:var(--gold);color:#0a1c39;display:grid;place-items:center;font-size:1.8rem;font-weight:700">✓</div><h2 id="restoredh">Records restored</h2><p></p><button class="main" autofocus style="width:100%">Continue</button></dialog>
 <script>
@@ -756,6 +759,8 @@ const secMenu=menu;menu=function(){secMenu();const danger=drawer.querySelector('
 document.addEventListener('click',e=>{if(e.target.closest('[data-sec-open]')){document.body.classList.remove('open');secView()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(lock&&!screenLocked&&hiddenAt&&Date.now()-hiddenAt>60000)lockUp()});
 if(lock){screenLocked=true;document.body.classList.add('shut');setTimeout(lockUp,2300)}
-draw();
 </script><script>if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,2900-(Date.now()-started)))},50);
+</script>
 </body></html>
