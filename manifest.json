@@ -32,5 +32,37 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "description": "Record sales, expenses, stock and customer debts, and see your profit. Made for small businesses in Kenya.",
+ "orientation": "portrait",
+ "lang": "en",
+ "dir": "ltr",
+ "categories": [
+  "business",
+  "finance",
+  "productivity"
+ ],
+ "screenshots": [
+  {
+   "src": "screen-home.png",
+   "sizes": "720x1520",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Your profit and recent records"
+  },
+  {
+   "src": "screen-sale.png",
+   "sizes": "720x1520",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "Record a sale in a few taps"
+  },
+  {
+   "src": "screen-insights.png",
+   "sizes": "720x1520",
+   "type": "image/png",
+   "form_factor": "narrow",
+   "label": "See how your business is doing"
+  }
  ]
 }
