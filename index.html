@@ -23,7 +23,7 @@ form{display:grid;gap:10px}
 .top svg{flex:none;width:36px;margin-right:12px}.top div{flex:1}
 .hero b{font-size:2.2rem;display:block}
 .bars{display:flex;gap:6px;align-items:end;height:70px;margin-top:12px;text-align:center;font-size:.7rem}
-.bars div{flex:1}.bars i{display:block;border-radius:6px;background:var(--line);min-height:4px;border-radius:99px}
+.bars div{flex:1}.bars i{display:block;border-radius:6px;background:var(--line);min-height:4px;border-radius:8px 8px 3px 3px}
 .bars div:last-child i{background:var(--gold)}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 li{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:18px;padding:12px}
@@ -63,7 +63,8 @@ button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 <div id="splash" role="img" aria-label="Msingi Studio"><svg viewBox="401 538 1126 872"><g fill="#0a1c39"><rect x="401" y="538" width="200" height="872" style="--t:0s"/><rect x="1330" y="538" width="197" height="872" style="--t:.1s"/><rect class="in" x="627" y="680" width="203" height="374" style="--t:.35s"/><rect class="in" x="1101" y="680" width="203" height="374" style="--t:.45s"/></g><rect x="862" y="966" width="203" height="444" fill="#e8a822" style="--t:.7s"/></svg><b>MSINGI STUDIO</b></div>
 <div id="loader"><div class="sk" style="height:44px;width:60%"></div><div class="sk" style="height:140px"></div><div id="wait" role="status"><i></i><span>Loading your records…</span></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div></div>
 <script>
-const started=Date.now();
+let started=Date.now();
+try{if(sessionStorage.getItem('seen')){document.getElementById('splash').classList.add('done');started-=2900}sessionStorage.setItem('seen','1')}catch(e){}
 setTimeout(()=>{const w=document.getElementById('wait');if(w)w.innerHTML='<span>This is taking longer than usual.</span><button onclick="location.reload()">Try again</button>'},12000);
 document.addEventListener('touchstart',()=>{},{passive:true});
 document.addEventListener('click',e=>{if(e.target.closest('button')&&navigator.userActivation?.isActive)navigator.vibrate?.(10)},true);
@@ -828,8 +829,18 @@ if(k==='all'){filt='All';return draw()}
 if(k==='forget'){try{localStorage.removeItem(RK())}catch(x){}return suggest()}
 q=k==='clear'?'':b.dataset.term;shown=30;if(i)i.value=q;remember(q);list();i?.blur()});
 </script>
+<style>html,body{overscroll-behavior-y:contain}
+body[data-v=Home] .top{flex-wrap:wrap}body[data-v=Home] .top>div{order:3;flex-basis:100%;margin-top:12px}body[data-v=Home] .top .eye{margin-left:auto}</style>
+<script>
+const barColour=()=>{const c=getComputedStyle(document.body).backgroundColor;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=c)};
+new MutationObserver(barColour).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',barColour);barColour();
+window.addEventListener('click',e=>{if(!e.target.closest('[data-m=backup]'))return;e.stopImmediatePropagation();
+const name=`msingi-${(d.shop||'backup').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${ymd(Date.now())}.json`;d.lastBackup=Date.now();save();
+try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);note=`Saved ${name}. Check your Downloads.`;out=''}catch(x){copy(JSON.stringify(d))}menu()},true);
+</script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,2900-(Date.now()-started)))},50);
 </script>
-<!-- version 29 Dec, v6 -->
+<!-- version 29 Dec, v7 -->
 </body></html>
