@@ -1,4 +1,4 @@
-const CACHE='msingi-v5',FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+const CACHE='msingi-v6',FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 // Open from the saved copy at once, then fetch any update for next time
