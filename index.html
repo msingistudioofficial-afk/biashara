@@ -917,8 +917,71 @@ drawer.replaceChildren(make('ptitle','<button data-m="close" aria-label="Back">\
 make('pcard',`<span class="pav">${avatar()}</span><div><b>${esc(d.shop||'My business')}</b><small>${esc(d.profile?.phone||(maker()?'Mtengenezaji':'Biashara'))} · ${isPro()?'Pro':'Free'}</small></div>`),...[status].filter(Boolean),
 label('Account'),group(manage,lockB,pro),label('Preferences'),group(look,sw),label('Your records'),group(backup,copyBox,restore,exp),...[when].filter(Boolean),label('Support'),group(tourB,guide,help),...[danger].filter(Boolean))};
 </script>
+<style>.nudge{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:14px;display:grid;gap:8px}.nudge h2{margin:0}.nudge .check{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px}.nudge .check button{width:auto;min-height:40px;padding:6px 10px;white-space:nowrap}.nudge .check>span:last-child{flex:none}
+.streak{font-weight:700}#remdlg{width:min(400px,calc(100% - 20px));max-height:90%;padding:18px;border:1px solid var(--line);border-radius:24px;background:var(--bg);color:var(--ink)}#remdlg button,#remdlg a.btn{width:100%;margin:5px 0}#remdlg .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}#remdlg .wk button{margin:0;padding:0;min-height:48px;border-radius:12px;font-size:.75rem}</style>
+<dialog id="remdlg" aria-label="Reminders"></dialog>
+<script>
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const rem=()=>({on:true,close:'19:00',days:[1,2,3,4,5,6],...(d.remind||{})});
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3),clock=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const today_=()=>ymd(Date.now()),onDay=k=>d.tx.filter(t=>ymd(t.at)===k);
+function streak(){const open=rem().days,have=new Set(d.tx.map(t=>ymd(t.at)));if(!open.length)return 0;let n=0;const x=new Date();x.setHours(12,0,0,0);
+for(let i=0;i<800;i++,x.setDate(x.getDate()-1)){const hit=have.has(ymd(x));if(hit)n++;else if(open.includes(x.getDay())&&i>0)break}return n}
+function cards(){const r=rem(),now=new Date(),m=now.getHours()*60+now.getMinutes(),k=today_(),list=onDay(k),sold=list.some(t=>t.kind==='sale'),spent=list.some(t=>t.kind!=='sale')||d.noExp===k,open=r.days.includes(now.getDay()),close=mins(r.close);let html='';
+if(!d.remind&&d.tx.filter(t=>t.kind==='sale').length>=3&&d.remindAsk!=='no')html+=`<section class="nudge"><h2>Want a closing reminder?</h2><small>Set your closing time and the days you open.</small><button class="main" data-rem="open">Set it up</button><button data-rem="no">Not now</button></section>`;
+if(!r.on)return html;const s=streak();if(s>1)html+=`<div class="streak">🔥 ${s} business days recorded in a row</div>`;
+if(open&&m>=close-60){const late=d.debts.some(x=>bal(x)>0&&overdue(x)>=0&&x.due),followed=!late||d.followed===k,backed=d.lastBackup&&Date.now()-d.lastBackup<7*864e5;
+if(!(sold&&spent&&followed&&backed)){const item=(ok,label,btn)=>`<div class="check"><span>${ok?'✅':'⬜'} ${label}</span>${ok?'':btn}</div>`;
+const goal=d.profile?.target,got=sum(list,'sale');
+html+=`<section class="nudge"><h2>Close the day</h2>${goal>0&&got>=goal*.8&&got<goal?`<small>Just ${money(goal-got)} to hit today’s goal.</small>`:''}${item(sold,'Sales recorded','<button data-t="Sales">Add sale</button>')}${item(spent,'Expenses','<span><button data-t="Expenses">Add</button> <button data-rem="noexp">None today</button></span>')}${item(followed,'Debts followed up','<button data-rem="debts">View debts</button>')}${item(backed,'Backup this week','<button data-m="backup">Back up</button>')}</section>`}}
+else if(open&&m>=720&&!sold)html+=`<section class="nudge"><h2>Sold anything this morning?</h2><button class="main" data-t="Sales">Add it now</button></section>`;
+if(now.getDay()===0&&m>=1020&&d.weekSeen!==k){const a=at(now.getFullYear(),now.getMonth(),now.getDate()-6),w=within(a,at(now.getFullYear(),now.getMonth(),now.getDate()+1));if(w.length)html+=`<section class="nudge"><h2>Your week is ready</h2><div class="check"><span>Sales</span><b>${money(sum(w,'sale'))}</b></div><div class="check"><span>Expenses</span><b>${money(sum(w,'exp'))}</b></div><div class="check"><span>Profit</span><b>${money(profit(w))}</b></div><button data-rem="week">Done</button></section>`}
+return html}
+const remDraw=draw;draw=function(){remDraw();if(!d.type||tab!=='Home')return;const html=cards();if(!html)return;const box=document.createElement('div');box.style.cssText='display:grid;gap:10px;margin:10px 0';box.innerHTML=html;const q_=app.querySelector('.quick');q_?q_.after(box):app.append(box)};
+let draft_;
+function calLinks(){const r=draft_,codes=r.days.map(i=>['SU','MO','TU','WE','TH','FR','SA'][i]).join(','),x=new Date();for(let i=0;i<7&&!r.days.includes(x.getDay());i++)x.setDate(x.getDate()+1);
+const start=Math.max(0,mins(r.close)-30),stamp=m=>ymd(x).replace(/-/g,'')+'T'+clock(m).replace(':','')+'00',title='Msingi: record today’s sales';
+return{google:`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${stamp(start)}/${stamp(Math.min(1439,start+15))}&recur=${encodeURIComponent('RRULE:FREQ=WEEKLY;BYDAY='+codes)}&ctz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
+ics:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Msingi Studio//EN','BEGIN:VEVENT',`UID:msingi-${Date.now()}@msingi`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART:${stamp(start)}`,'DURATION:PT15M',`RRULE:FREQ=WEEKLY;BYDAY=${codes}`,`SUMMARY:${title}`,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',`DESCRIPTION:${title}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}}
+function remView(){const r=draft_,times=[];for(let m=480;m<=1410;m+=30)times.push(clock(m));
+remdlg.innerHTML=`<h2>Reminders</h2><button data-rv="on" aria-pressed="${r.on}">Reminders: ${r.on?'On':'Off'}</button><small>Closing time</small><select id="close" aria-label="Closing time">${times.map(t=>`<option ${t===r.close?'selected':''}>${t}</option>`).join('')}</select><small>Days you open</small><div class="wk">${DAYS.map((n,i)=>`<button data-rv="d${i}" aria-pressed="${r.days.includes(i)}">${n}</button>`).join('')}</div><button class="main" data-rv="save">Save</button>${r.on&&r.days.length?`<a class="btn" target="_blank" rel="noopener" href="${calLinks().google}">Add to Google Calendar</a><button data-rv="ics">Download for another calendar</button><small>The calendar rings 30 minutes before closing, even if you have already recorded. If you change these times, edit the calendar event too.</small>`:''}<button data-rv="shut">Close</button>`}
+function openRem(){draft_=rem();draft_.days=[...draft_.days];remView();document.body.classList.remove('open');remdlg.showModal()}
+remdlg.addEventListener('change',e=>{if(e.target.id==='close'){draft_.close=e.target.value;remView()}});
+remdlg.addEventListener('click',e=>{const k=e.target.closest('[data-rv]')?.dataset.rv;if(!k)return;
+if(k==='on'){draft_.on=!draft_.on;return remView()}
+if(k[0]==='d'){const i=+k[1];draft_.days=draft_.days.includes(i)?draft_.days.filter(x=>x!==i):[...draft_.days,i].sort();return remView()}
+if(k==='ics'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([calLinks().ics],{type:'text/calendar'}));a.download='msingi-reminder.ics';document.body.append(a);a.click();a.remove();return}
+if(k==='save'){d.remind=draft_;note='Reminders saved.';save();draft_={...draft_,days:[...draft_.days]};remView();draw();return}
+remdlg.close()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rem],[data-remopen],a.due');if(!b)return;const k=b.dataset.rem;
+if(b.matches('a.due')){d.followed=today_();save();return}
+if('remopen'in b.dataset||k==='open')return openRem();
+if(k==='no')d.remindAsk='no';if(k==='noexp')d.noExp=today_();if(k==='week')d.weekSeen=today_();
+if(k==='debts'){d.followed=today_();tab='Debts'}save();draw()});
+const remMenu=menu;menu=function(){remMenu();const g=drawer.querySelector('.mrow')?.parentElement;if(g)g.insertAdjacentHTML('afterbegin',`<button data-remopen><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l2 1H4zM10 21h4"/></svg>Reminders: ${rem().on?'On':'Off'}</button>`)};
+const wake=()=>{if(!document.hidden&&d.type&&tab==='Home'&&!editing&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('open')&&document.activeElement?.tagName!=='INPUT')draw()};
+document.addEventListener('visibilitychange',wake);setInterval(wake,300000);
+</script>
+<script>
+// Phone notifications stay hidden until push.json holds the service address
+let pushUrl='';const PK=()=>KEY+'-push',pushState=()=>{try{return JSON.parse(localStorage.getItem(PK()))||{}}catch(e){return{}}},setPush=v=>{try{localStorage.setItem(PK(),JSON.stringify(v))}catch(e){}};
+const getSub=async()=>(await navigator.serviceWorker.ready).pushManager.getSubscription();
+const send=async(path,extra={})=>{const s=await getSub();if(!s)return false;const r=await fetch(pushUrl+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,...extra})});return r.ok};
+const saveTimes=()=>send('/save',{close:rem().close,days:rem().on?rem().days:[]});
+async function tellDone(){const s=pushState(),k=ymd(Date.now());if(!pushUrl||!s.on||s.done===k||!d.tx.some(t=>ymd(t.at)===k))return;try{if(await send('/done'))setPush({...s,done:k})}catch(e){}}
+let pushMsg='';
+async function togglePush(){try{if(pushState().on){await send('/off');(await getSub())?.unsubscribe();setPush({});pushMsg='Notifications are off.'}else{
+if(await Notification.requestPermission()!=='granted')pushMsg='Allow notifications for this app in your phone settings, then try again.';else{
+const{key}=await(await fetch(pushUrl+'/key')).json(),reg=await navigator.serviceWorker.ready;
+await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+if(!await saveTimes())throw 0;setPush({on:true});pushMsg='Notifications are on.';tellDone()}}}catch(e){pushMsg='Could not change notifications. Check your internet and try again.'}remView()}
+const pushView=remView;remView=function(){pushView();if(!pushUrl||!('PushManager'in window)||!window.Notification)return;remdlg.querySelector('[data-rv=save]').insertAdjacentHTML('afterend',`<button data-push>Phone notifications: ${pushState().on?'On':'Off'}</button><small role="status">${esc(pushMsg)}</small><small>Sends one reminder 30 minutes before closing if nothing is recorded. Only your closing time, open days, time zone and whether you recorded today are shared, never sales figures.</small>`)};
+remdlg.addEventListener('click',e=>{if(e.target.closest('[data-push]'))togglePush();if(e.target.closest('[data-rv=save]')&&pushState().on)saveTimes().catch(()=>{})});
+const pushSubmit=submit;submit=function(f,v,i){const r=pushSubmit(f,v,i);if(!r)tellDone();return r};
+fetch('push.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(/^https:\/\//.test(j.url)){pushUrl=j.url.replace(/\/+$/,'');tellDone()}}).catch(()=>{});
+</script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 29 Dec, v10 -->
+<!-- version 30 Dec, v12 -->
 </body></html>
