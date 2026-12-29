@@ -397,7 +397,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-tour=start]'))s
 <script>
 let at7=0;
 const guide=()=>{const m=maker(),P=m?'Products':'Stock';return[
-['Home','[data-m=open]','The menu','Backup, restore, settings and help are here.'],
+['Home','[data-m=open]','Your profile','Shop details, security, backup and help are here.'],
 ['Home','#app .hero','Your profit','Tap this card to see the past 7 days, day by day.'],
 ['Home','nav .fab','Add a record','Press + to record a sale or an expense.'],
 ['Stock','nav [data-t=Stock]',P+' tab','Press here to see what you sell.'],
@@ -880,8 +880,45 @@ const arm=ok=>{yes.disabled=!ok;yes.style.opacity=ok?1:.4};
 sureBox.addEventListener('input',async()=>{const v=sureBox.value;let ok=v.trim()==='DELETE';if(!ok&&lock&&v.length>=4)ok=await digest(v,lock.salt,lock.alg)===lock.hash;if(v===sureBox.value)arm(ok)});
 new MutationObserver(()=>{if(wipe.open){sureBox.value='';sureBox.type=lock?'password':'text';sureBox.placeholder=lock?'Type DELETE or your app password':'Type DELETE';arm(false)}}).observe(wipe,{attributes:true,attributeFilter:['open']});
 </script>
+<style>
+.top .burger{margin:0 0 0 auto!important;width:46px!important;height:46px;padding:0!important;border-radius:14px;flex:none;overflow:hidden;background:var(--gold);color:#0a1c39;font-weight:800;border:2px solid #fff6}
+.burger img,.pav img{width:100%!important;height:100%!important;margin:0!important;object-fit:cover}
+.hh{background:#0a1c39;color:#fff;margin:-28px calc(50% - 50vw) 8px;padding:calc(30px + env(safe-area-inset-top,0px)) max(16px,calc(50vw - 50% )) 18px;padding-left:16px;padding-right:16px;border-radius:0 0 28px 28px;display:grid;gap:14px}
+:root[data-theme=dark] .hh{background:#17243f}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hh{background:#17243f}}
+body[data-v=Home] .hh .top{flex-wrap:nowrap;gap:8px;margin:0}body[data-v=Home] .hh .top>div{order:0;flex:1;min-width:0;margin:0}.hh .top h1{font-size:1.05rem!important;margin:0}.hh .top small{color:#fffc}.hh #tip,.hh .top small+small{display:none}
+.hh .top>svg{display:none}.hh .top .eye{margin:0!important;background:#ffffff1f;border-color:transparent;color:#fff}
+.hh #q{margin:0;min-height:52px;border-radius:16px;background:var(--card);color:var(--ink)}
+.hh .hero{margin:0;color:var(--ink);background:var(--card);padding:22px;border-radius:24px;box-shadow:0 14px 30px #0004}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.quick button{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px;border-radius:18px;text-align:left;font-weight:600;background:var(--card)}.quick svg{width:40px;height:40px;flex:none;padding:9px;border-radius:12px;background:var(--bg);fill:currentColor}.quick button::after{content:'\203a';margin-left:auto;color:var(--mute)}
+.searching>:not(.hh):not(#sinfo):not(#sug):not(.chips):not(#recs):not(#more):not(#edit){display:none!important}.searching .hh .hero{display:none}#app:not(.searching)>#sinfo{display:none}
+#drawer{left:auto;right:0;width:100%!important;transform:translateX(100%);border-radius:0}
+.ptitle{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;font-size:1.2rem;font-weight:700;margin-bottom:14px}#drawer .ptitle button{width:44px;height:44px;margin:0;padding:0;border-radius:50%}
+.pcard{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:20px;padding:16px}.pav{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:#0a1c39;color:#fff;font-size:1.5rem;font-weight:800}.pcard b{display:block;font-size:1.15rem}
+#drawer .mlabel{text-transform:none;letter-spacing:0;font-size:.95rem;font-weight:500}#drawer .group{border:0}#drawer .group>button::after{content:'\2192';margin-left:auto;color:var(--mute)}#drawer .group summary::after{content:'\2192'}
+</style>
+<script>
+const avatar=()=>safeLogo()?`<img src="${esc(safeLogo())}" alt="">`:esc((d.shop||'M').trim().charAt(0).toUpperCase());
+const reDraw=draw;draw=function(){reDraw();app.classList.remove('searching');if(!d.type)return;
+const b=app.querySelector('.burger');if(b){b.innerHTML=avatar();b.setAttribute('aria-label','Profile');app.querySelector('.top').append(b)}
+if(tab!=='Home')return;const top=app.querySelector('.top'),search=app.querySelector('#q'),hero=app.querySelector('.hero');if(!top||!search)return;
+const h=document.createElement('header');h.className='hh';h.append(top,search);if(hero)h.append(hero);app.prepend(h);
+const status=app.querySelector(':scope>p[role=status]');if(status)status.textContent?h.after(status):status.hidden=true;
+h.after(...['#sinfo','#sug'].map(x=>app.querySelector(x)).filter(Boolean));
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+app.querySelector('#sug').insertAdjacentHTML('afterend',`<div class="quick"><button data-t="Sales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 9h-6v9H9v-9H3z"/></svg>New sale</button><button data-t="Expenses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21l-9-9h6V3h6v9h6z"/></svg>Expense</button><button data-t="Stock">${icon('Stock')}${maker()?'Products':'Stock'}</button><button data-t="Debts">${icon('Debts')}Debts</button></div>`);
+app.classList.toggle('searching',!!q)};
+const reList=list;list=function(){reList();app.classList.toggle('searching',!!q&&tab==='Home')};
+const reMenu=menu;menu=function(){reMenu();const q_=s=>drawer.querySelector(s),det=t=>[...drawer.querySelectorAll('details')].find(x=>x.querySelector('summary').textContent===t),make=(c,h='')=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;return e},label=t=>{const e=make('mlabel');e.textContent=t;return e},group=(...k)=>{const g=make('group');g.append(...k.filter(Boolean));return g};
+const manage=q_('[data-openshop]'),shop=det('Shop profile'),lockB=q_('[data-sec-open]'),pro=det('Msingi Pro'),look=q_('.mrow'),sw=q_('[data-m=switch]'),backup=q_('[data-m=backup]'),restore=det('Restore backup'),exp=det('Export to spreadsheet'),copyBox=q_('textarea[readonly]'),tourB=q_('[data-tour=start]'),guide=det('Quick guide'),help=det('Feedback & support'),danger=q_('.danger'),status=q_(':scope>small[role=status]');
+const when=[...drawer.querySelectorAll(':scope>small')].find(x=>/backup|backed/i.test(x.textContent)&&x!==status);
+if(!manage||!backup)return;const ico=shop.querySelector('summary svg');manage.textContent='Manage profile';if(ico)manage.prepend(ico.cloneNode(true));
+if(lockB){lockB.textContent=`Password & security: ${lock?'On':'Off'}`;lockB.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 018 0v3"/></svg>')}
+drawer.replaceChildren(make('ptitle','<button data-m="close" aria-label="Back">\u2190</button><span>Profile</span><span></span>'),
+make('pcard',`<span class="pav">${avatar()}</span><div><b>${esc(d.shop||'My business')}</b><small>${esc(d.profile?.phone||(maker()?'Mtengenezaji':'Biashara'))} · ${isPro()?'Pro':'Free'}</small></div>`),...[status].filter(Boolean),
+label('Account'),group(manage,lockB,pro),label('Preferences'),group(look,sw),label('Your records'),group(backup,copyBox,restore,exp),...[when].filter(Boolean),label('Support'),group(tourB,guide,help),...[danger].filter(Boolean))};
+</script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 29 Dec, v9 -->
+<!-- version 29 Dec, v10 -->
 </body></html>
