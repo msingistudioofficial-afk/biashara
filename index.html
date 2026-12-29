@@ -554,7 +554,7 @@ if(f&&k.pay){f.pay.value=k.pay;syncSale()}
 if(f&&k.step){f.n.value=Math.max(1,(+f.n.value||0)+ +k.step)}
 if('unsave'in k&&saved){if(JSON.stringify(d)===saved.after){d=JSON.parse(saved.before);receipt=editing=null;note='Undone.';save()}else note='Could not undo because your records have changed since.';hideToast();draw()}});
 const toastSubmit=submit;submit=function(f,v,i){const before=JSON.stringify(d),r=toastSubmit(f,v,i);
-if(!r&&(f==='sale'||f==='exp')){saved={before,after:JSON.stringify(d)};toast.querySelector('span').textContent=`${f==='sale'?'Sale':'Expense'} saved: ${money(f==='sale'&&receipt?receipt.amt:+v.amt)}`;toast.style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,8000)}return r};
+if(!r&&(f==='sale'||f==='exp')){saved={before,after:JSON.stringify(d)};toast.querySelector('span').textContent=`${f==='sale'?'Sale':'Expense'} saved: ${money(f==='sale'&&receipt?receipt.amt:+v.amt)}`;toast.style.display='flex';clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,6000)}return r};
 </script><style>#recs [data-a=del]{display:none}.attn{border:1px solid var(--gold);border-radius:20px;padding:10px;display:grid;gap:8px}.attn h2{margin:0}.del{list-style:none;padding:0}.del button{color:#d64535;width:100%}</style>
 <script>
 let formStep=0;
@@ -841,8 +841,47 @@ const name=`msingi-${(d.shop||'backup').toLowerCase().replace(/[^a-z0-9]+/g,'-')
 try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);note=`Saved ${name}. Check your Downloads.`;out=''}catch(x){copy(JSON.stringify(d))}menu()},true);
 </script>
 <style>@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #recs b.exp,:root:not([data-theme=light]) #recs b.buy,:root:not([data-theme=light]) #day b.exp,:root:not([data-theme=light]) #day b.buy,:root:not([data-theme=light]) #drawer [data-m=clear],:root:not([data-theme=light]) .danger summary{color:#ff8575}}:root[data-theme=dark] #recs b.exp,:root[data-theme=dark] #recs b.buy,:root[data-theme=dark] #day b.exp,:root[data-theme=dark] #day b.buy,:root[data-theme=dark] #drawer [data-m=clear],:root[data-theme=dark] .danger summary{color:#ff8575}</style>
+<style>[hidden]{display:none!important}body{font-variant-numeric:tabular-nums;--amber:#8a5a00}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body{--amber:#ffc861}}:root[data-theme=dark] body{--amber:#ffc861}
+li>b,li>span+*:not(form){margin-left:auto;text-align:right}
+[data-filt],.pays button,[data-tile],.step button{min-height:48px}.days button{min-height:96px}.main{min-height:52px}
+[data-f=sale] button.main,[data-f=exp] button.main{position:sticky;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 6px 18px #0003}
+[data-f=sale]:has(input:focus) button.main,[data-f=exp]:has(input:focus) button.main{position:static}
+body[data-v=Insights] .stats>div:nth-child(3){grid-column:1/-1;order:-1;font-size:1.9rem;font-weight:800}body[data-v=Insights] .stats>div:not(:nth-child(3)){font-weight:600;color:var(--mute)}
+.short{color:var(--amber)}.due{display:block;width:100%;margin-top:6px;padding:8px 12px;border-radius:14px;border:1px solid var(--amber);color:var(--amber);background:none;text-align:left;text-decoration:none;font-weight:600;min-height:48px}
+#toast[style*=flex]{animation:pop .35s ease-out}#toast span::before{content:'\2713  ';font-weight:800}@keyframes pop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){#toast{animation:none!important}}</style>
+<script>
+const dayStr=n=>{const x=new Date();x.setDate(x.getDate()+n);return ymd(x)};
+const waPhone=v=>{const n=String(v||'').replace(/\D/g,'').replace(/^0(?=[17])/,'254');return /^254[17]\d{8}$/.test(n)?n:''};
+const overdue=x=>x.due?Math.round((noon(ymd(Date.now()))-noon(x.due))/864e5):0;
+let addCust=false;
+const baseSync=saleSync;saleSync=function(){baseSync();const f=app.querySelector('[data-f=sale]');if(!f?.who||!f.querySelector('#credit'))return;
+const credit=f.pay.value==='On credit'||f.pay2?.value==='On credit';f.who.hidden=!(credit||addCust||f.who.value);f.querySelector('#addc').hidden=!f.who.hidden;f.querySelector('#credit').hidden=!credit;
+const note_=f.querySelector('#cashbox b'),short_=note_.textContent.startsWith('Short by'),nudge=f.querySelector('#nudge');note_.className=short_?'short':'';nudge.hidden=!short_||!!f.pay2.value||f.pay.value!=='Cash'};
+const polDraw=draw;draw=function(){polDraw();if(!d.type)return;const f=app.querySelector('[data-f=sale]');
+if(f&&f.who){addCust=false;f.who.insertAdjacentHTML('beforebegin','<button type="button" id="addc">+ Add customer</button>');
+f.who.insertAdjacentHTML('afterend',`<div id="credit" style="display:grid;gap:10px" hidden><input name="phone" type="tel" placeholder="Customer phone (optional)" aria-label="Customer phone"><small>Due date</small><input name="due" type="date" value="${dayStr(7)}" aria-label="Due date"></div>`);
+f.querySelector('#cashbox').insertAdjacentHTML('beforeend','<button type="button" id="nudge" class="due" hidden>Put the rest on credit</button>');saleSync();setTimeout(saleSync)}
+if(tab==='Home'){const goal=d.profile?.target,n=new Date(),bar=app.querySelector('.bar');if(goal>0&&bar){const got=sum(within(at(n.getFullYear(),n.getMonth(),n.getDate()),at(n.getFullYear(),n.getMonth(),n.getDate()+1)),'sale');if(got<goal&&got>=goal*.8)bar.previousElementSibling.textContent=`Just ${money(goal-got)} to hit today’s goal.`}}
+if(tab==='Debts'){const owing=d.debts.filter(x=>bal(x)>0),ul=app.querySelector('ul');owing.forEach((x,i)=>{const li=ul.children[i];if(!li)return;
+const form=li.querySelector('form');if(form)form.insertAdjacentHTML('afterbegin',`<b style="display:block;text-align:right">${money(bal(x))}</b>`);
+const late=overdue(x);if(!x.due||late<0)return;const label=late?`Overdue ${late} day${late>1?'s':''}`:'Due today';
+const msg=[`Hello ${x.name}, a friendly reminder of your balance of ${money(bal(x))}.`,payLine(),`Thank you. ${d.shop||''}`].filter(Boolean).join('\n');
+li.querySelector('span').insertAdjacentHTML('beforeend',isPro()?`<a class="due" target="_blank" rel="noopener" href="https://wa.me/${waPhone(x.phone)}?text=${encodeURIComponent(msg)}">${label} · Send WhatsApp reminder</a>`:`<button class="due" data-unlock>${label} · WhatsApp reminder (Pro)</button>`)})}};
+document.addEventListener('click',e=>{const f=e.target.closest('[data-f=sale]');if(!f)return;
+if(e.target.id==='addc'){addCust=true;saleSync();f.who.focus()}
+if(e.target.id==='nudge'){const s=d.stock[f.item.value],total=+f.n.value*(f.price.value===''?s.sell:+f.price.value),given=+f.querySelector('#cashbox input').value;if(!(given>0&&given<total))f.pay.value='On credit';else{f.pay2.value='On credit';f.amt2.value=Math.round((total-given)*100)/100;f.pay2.dispatchEvent(new Event('change',{bubbles:true}));f.pay2.closest('details').open=true}syncSale();saleSync()}});
+const dueSubmit=submit;submit=function(k,v,i){const old=new Set(d.tx.map(t=>t.id)),r=dueSubmit(k,v,i);if(r||k!=='sale')return r;const t=d.tx.find(y=>y.id&&!old.has(y.id)),debt=t&&d.debts.find(y=>y.sale===t.id);if(debt){debt.due=v.due;if(v.phone)debt.phone=v.phone.trim();save();if(saved)saved.after=JSON.stringify(d)}return r};
+const stamp=t=>{const x=new Date(t),days=Math.round((noon(ymd(Date.now()))-noon(ymd(x)))/864e5);return`${days===0?'Today':days===1?'Yesterday':x.toLocaleDateString('en-KE',{day:'numeric',month:'short'})}, ${x.toLocaleTimeString('en-KE',{hour:'numeric',minute:'2-digit'})}`};
+const polMenu=menu;menu=function(){polMenu();const s=[...drawer.querySelectorAll('small')].find(x=>/backup|Backed up/i.test(x.textContent)&&!x.closest('details'));if(s&&!s.matches('[role=status]'))s.textContent=d.lastBackup?`Last backup: ${stamp(d.lastBackup)}`:'Not backed up yet'};
+// clearing needs DELETE or the app lock password
+const yes=wipe.querySelector('[data-wipe=yes]');yes.insertAdjacentHTML('beforebegin',`<input id="sure" autocomplete="off" aria-label="Type DELETE to confirm" style="margin-bottom:8px">`);const sureBox=wipe.querySelector('#sure');
+const arm=ok=>{yes.disabled=!ok;yes.style.opacity=ok?1:.4};
+sureBox.addEventListener('input',async()=>{const v=sureBox.value;let ok=v.trim()==='DELETE';if(!ok&&lock&&v.length>=4)ok=await digest(v,lock.salt,lock.alg)===lock.hash;if(v===sureBox.value)arm(ok)});
+new MutationObserver(()=>{if(wipe.open){sureBox.value='';sureBox.type=lock?'password':'text';sureBox.placeholder=lock?'Type DELETE or your app password':'Type DELETE';arm(false)}}).observe(wipe,{attributes:true,attributeFilter:['open']});
+</script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 29 Dec, v8 -->
+<!-- version 29 Dec, v9 -->
 </body></html>
