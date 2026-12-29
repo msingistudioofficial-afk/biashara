@@ -61,6 +61,7 @@ fieldset{border:1px solid var(--line);border-radius:18px;padding:8px;margin:0;di
 button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .08s,filter .08s}button:active:not(:disabled),summary:active{transform:scale(.95);filter:brightness(.88)}
 </style>
 <div id="splash" role="img" aria-label="Msingi Studio"><svg viewBox="401 538 1126 872"><g fill="#0a1c39"><rect x="401" y="538" width="200" height="872" style="--t:0s"/><rect x="1330" y="538" width="197" height="872" style="--t:.1s"/><rect class="in" x="627" y="680" width="203" height="374" style="--t:.35s"/><rect class="in" x="1101" y="680" width="203" height="374" style="--t:.45s"/></g><rect x="862" y="966" width="203" height="444" fill="#e8a822" style="--t:.7s"/></svg><b>MSINGI STUDIO</b></div>
+<style>#loader>*{visibility:hidden}#splash.done~#loader>*{visibility:visible;transition:visibility 0s .5s}</style>
 <div id="loader"><div class="sk" style="height:44px;width:60%"></div><div class="sk" style="height:140px"></div><div id="wait" role="status"><i></i><span>Loading your records…</span></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div></div>
 <script>
 let started=Date.now();
@@ -768,7 +769,7 @@ function saleSync(){const f=app.querySelector('[data-f=sale]');if(!f?.pay2)retur
 const total=(+f.n.value||0)*(f.price.value===''?s.sell||0:+f.price.value),two=f.pay2.value,x=two?+f.amt2.value||0:0,parts=[[f.pay.value,total-x],...(two?[[two,x]]:[])],has=v=>parts.some(p=>p[0]===v);
 f.amt2.hidden=!two;f.querySelector('#sum').textContent=`Total ${money(total)}${two?`: ${parts.map(p=>`${p[0]} ${money(p[1])}`).join(' + ')}`:''}`;
 f.ref.hidden=!(has('M-Pesa')||has('Bank'));f.ref.placeholder=has('M-Pesa')?'M-Pesa code (optional)':'Bank reference (optional)';
-const cash=parts.find(p=>p[0]==='Cash'),box=f.querySelector('#cashbox');box.hidden=!cash;const given=box.querySelector('input').value,back=+given-(cash?cash[1]:0);
+const cash=parts.find(p=>p[0]==='Cash'),box=f.querySelector('#cashbox');box.style.display=cash?'grid':'none';const given=box.querySelector('input').value,back=+given-(cash?cash[1]:0);
 box.querySelector('b').textContent=!cash||given===''?'':back<0?`Short by ${money(-back)}`:`Change: ${money(back)}`;
 f.who.required=has('On credit');f.who.placeholder=has('On credit')?'Customer name (needed for credit)':'Customer name (optional)'}
 const splitDraw=draw;draw=function(){splitDraw();if(!d.type)return;const f=app.querySelector('[data-f=sale]');
@@ -839,8 +840,9 @@ window.addEventListener('click',e=>{if(!e.target.closest('[data-m=backup]'))retu
 const name=`msingi-${(d.shop||'backup').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${ymd(Date.now())}.json`;d.lastBackup=Date.now();save();
 try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);note=`Saved ${name}. Check your Downloads.`;out=''}catch(x){copy(JSON.stringify(d))}menu()},true);
 </script>
+<style>@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #recs b.exp,:root:not([data-theme=light]) #recs b.buy,:root:not([data-theme=light]) #day b.exp,:root:not([data-theme=light]) #day b.buy,:root:not([data-theme=light]) #drawer [data-m=clear],:root:not([data-theme=light]) .danger summary{color:#ff8575}}:root[data-theme=dark] #recs b.exp,:root[data-theme=dark] #recs b.buy,:root[data-theme=dark] #day b.exp,:root[data-theme=dark] #day b.buy,:root[data-theme=dark] #drawer [data-m=clear],:root[data-theme=dark] .danger summary{color:#ff8575}</style>
 <script>
-setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,2900-(Date.now()-started)))},50);
+setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 29 Dec, v7 -->
+<!-- version 29 Dec, v8 -->
 </body></html>
