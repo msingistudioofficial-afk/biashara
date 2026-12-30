@@ -975,13 +975,17 @@ step='asking permission';if(await Notification.requestPermission()!=='granted')p
 step='reaching the service';const{key}=await(await fetch(pushUrl+'/key')).json();step='preparing the app';const reg=await navigator.serviceWorker.ready;step='registering this phone';
 await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
 step='saving your times';if(!await saveTimes())throw new Error(pushWhy||'no address for this phone');setPush({on:true});pushMsg='Notifications are on.';tellDone()}}}catch(e){pushMsg=`Stopped while ${step}. ${e?.name||''}: ${e?.message||e}`}remView()}
-const pushView=remView;remView=function(){pushView();if(!pushUrl||!('PushManager'in window)||!window.Notification)return;remdlg.querySelector('[data-rv=save]').insertAdjacentHTML('afterend',`<button data-push>Phone notifications: ${pushState().on?'On':'Off'}</button><small role="status">${esc(pushMsg)}</small><small>Sends one reminder 30 minutes before closing if nothing is recorded. Only your closing time, open days, time zone and whether you recorded today are shared, never sales figures.</small>`)};
+const pushView=remView;remView=function(){pushView();if(!pushUrl||!('PushManager'in window)||!window.Notification)return;remdlg.querySelector('[data-rv=save]').insertAdjacentHTML('afterend',`<button data-push>Phone notifications: ${pushState().on?'On':'Off'}</button>${pushState().on?'<button data-ptest>Send a test now</button>':''}<small role="status">${esc(pushMsg)}</small><small>Sends one reminder 30 minutes before closing if nothing is recorded. Only your closing time, open days, time zone and whether you recorded today are shared, never sales figures.</small>`)};
 remdlg.addEventListener('click',e=>{if(e.target.closest('[data-push]'))togglePush();if(e.target.closest('[data-rv=save]')&&pushState().on)saveTimes().catch(()=>{})});
+async function testPush(){pushMsg='Sending…';remView();try{const s=await getSub();if(!s)throw new Error('This phone is not registered. Turn notifications off and on.');
+await saveTimes();const r=await fetch(pushUrl+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})}),j=await r.json();
+pushMsg=j.error||(j.status>=200&&j.status<300?'Sent. It should appear within a minute.':`The phone service refused it: ${j.status} ${j.detail}`)}catch(e){pushMsg=`Test failed: ${e.message}`}remView()}
+remdlg.addEventListener('click',e=>{if(e.target.closest('[data-ptest]'))testPush()});
 const pushSubmit=submit;submit=function(f,v,i){const r=pushSubmit(f,v,i);if(!r)tellDone();return r};
 fetch('push.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(/^https:\/\//.test(j.url)){pushUrl=j.url.replace(/\/+$/,'');tellDone()}}).catch(()=>{});
 </script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 30 Dec, v13 -->
+<!-- version 31 Dec, v14 -->
 </body></html>
