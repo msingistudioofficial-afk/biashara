@@ -964,17 +964,17 @@ document.addEventListener('visibilitychange',wake);setInterval(wake,300000);
 </script>
 <script>
 // Phone notifications stay hidden until push.json holds the service address
-let pushUrl='';const PK=()=>KEY+'-push',pushState=()=>{try{return JSON.parse(localStorage.getItem(PK()))||{}}catch(e){return{}}},setPush=v=>{try{localStorage.setItem(PK(),JSON.stringify(v))}catch(e){}};
+let pushUrl='',pushWhy='';const PK=()=>KEY+'-push',pushState=()=>{try{return JSON.parse(localStorage.getItem(PK()))||{}}catch(e){return{}}},setPush=v=>{try{localStorage.setItem(PK(),JSON.stringify(v))}catch(e){}};
 const getSub=async()=>(await navigator.serviceWorker.ready).pushManager.getSubscription();
-const send=async(path,extra={})=>{const s=await getSub();if(!s)return false;const r=await fetch(pushUrl+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,...extra})});return r.ok};
+const send=async(path,extra={})=>{const s=await getSub();if(!s)return false;const r=await fetch(pushUrl+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,...extra})});if(!r.ok)pushWhy=`${r.status} ${(await r.text()).slice(0,80)} (${new URL(s.endpoint).hostname})`;return r.ok};
 const saveTimes=()=>send('/save',{close:rem().close,days:rem().on?rem().days:[]});
 async function tellDone(){const s=pushState(),k=ymd(Date.now());if(!pushUrl||!s.on||s.done===k||!d.tx.some(t=>ymd(t.at)===k))return;try{if(await send('/done'))setPush({...s,done:k})}catch(e){}}
 let pushMsg='';
-async function togglePush(){try{if(pushState().on){await send('/off');(await getSub())?.unsubscribe();setPush({});pushMsg='Notifications are off.'}else{
-if(await Notification.requestPermission()!=='granted')pushMsg='Allow notifications for this app in your phone settings, then try again.';else{
-const{key}=await(await fetch(pushUrl+'/key')).json(),reg=await navigator.serviceWorker.ready;
+async function togglePush(){let step='starting';try{if(pushState().on){await send('/off');(await getSub())?.unsubscribe();setPush({});pushMsg='Notifications are off.'}else{
+step='asking permission';if(await Notification.requestPermission()!=='granted')pushMsg='Allow notifications for this app in your phone settings, then try again.';else{
+step='reaching the service';const{key}=await(await fetch(pushUrl+'/key')).json();step='preparing the app';const reg=await navigator.serviceWorker.ready;step='registering this phone';
 await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
-if(!await saveTimes())throw 0;setPush({on:true});pushMsg='Notifications are on.';tellDone()}}}catch(e){pushMsg='Could not change notifications. Check your internet and try again.'}remView()}
+step='saving your times';if(!await saveTimes())throw new Error(pushWhy||'no address for this phone');setPush({on:true});pushMsg='Notifications are on.';tellDone()}}}catch(e){pushMsg=`Stopped while ${step}. ${e?.name||''}: ${e?.message||e}`}remView()}
 const pushView=remView;remView=function(){pushView();if(!pushUrl||!('PushManager'in window)||!window.Notification)return;remdlg.querySelector('[data-rv=save]').insertAdjacentHTML('afterend',`<button data-push>Phone notifications: ${pushState().on?'On':'Off'}</button><small role="status">${esc(pushMsg)}</small><small>Sends one reminder 30 minutes before closing if nothing is recorded. Only your closing time, open days, time zone and whether you recorded today are shared, never sales figures.</small>`)};
 remdlg.addEventListener('click',e=>{if(e.target.closest('[data-push]'))togglePush();if(e.target.closest('[data-rv=save]')&&pushState().on)saveTimes().catch(()=>{})});
 const pushSubmit=submit;submit=function(f,v,i){const r=pushSubmit(f,v,i);if(!r)tellDone();return r};
@@ -983,5 +983,5 @@ fetch('push.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(/^https:\/\/
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 30 Dec, v12 -->
+<!-- version 30 Dec, v13 -->
 </body></html>
