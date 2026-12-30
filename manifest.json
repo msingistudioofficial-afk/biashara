@@ -31,6 +31,12 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
+  },
+  {
+   "src": "badge-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "monochrome"
   }
  ],
  "description": "Record sales, expenses, stock and customer debts, and see your profit. Made for small businesses in Kenya.",
