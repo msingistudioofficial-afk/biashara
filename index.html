@@ -985,7 +985,14 @@ const pushSubmit=submit;submit=function(f,v,i){const r=pushSubmit(f,v,i);if(!r)t
 fetch('push.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(/^https:\/\//.test(j.url)){pushUrl=j.url.replace(/\/+$/,'');tellDone()}}).catch(()=>{});
 </script>
 <script>
+const trimDraw=draw;draw=function(){trimDraw();if(!d.type)return;
+if(tab==='Home')app.querySelector('.quick')?.remove();
+if(tab==='Debts')app.querySelectorAll('li').forEach(li=>{if(li.querySelector('.due'))li.querySelector('[data-a=remind]')?.remove()});
+if(tab==='Insights'){const find=t=>[...app.querySelectorAll('h2')].find(h=>h.textContent.startsWith(t)),top=find('Most profitable'),best=find('Best seller and best margin');
+if(top&&best){top.nextElementSibling.prepend(...[...best.nextElementSibling.children].filter(li=>/Sells the most|Highest margin/.test(li.textContent)));best.nextElementSibling.remove();best.remove();top.textContent='Best performers'}}};
+</script>
+<script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 31 Dec, v14 -->
+<!-- version 31 Dec, v16 -->
 </body></html>
