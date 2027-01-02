@@ -187,16 +187,26 @@ ${parts.length?`<h2>Graph</h2><div class="hero"><div class="graph">${parts.map(p
 <div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<small>${x}</small>`).join('')}${'<span></span>'.repeat(at(y,m).getDay())}${days}</div><small>Tap a date to see that day. Gold borders have records.</small>`}
 views.Insights=report;
 views.Ingredients=()=>head('Stock','Ingredients you have')+`<ul>${ings().map((x,i)=>row('▪',esc(x.name),`${x.qty} ${esc(x.unit)} in stock, last paid ${money(x.paid)}`,`<input type="number" min="0" step="any" value="${x.qty}" data-q="${i}" aria-label="Amount left of ${esc(x.name)}" style="width:90px">`)).join('')||row('□','No ingredients yet','Add them under Expenses','')}</ul><small>Use “Make a batch” on a product to take ingredients from here. Selling does not reduce them.</small><button class="main" data-t="Expenses">+ Buy ingredients</button>`;
-function menu(){const b=(m,l)=>`<button data-m="${m}">${armed===m?'Tap again to confirm':l}</button>`,s=(h,x)=>`<details><summary>${h}</summary>${x}</details>`;
-const open=[...drawer.querySelectorAll('details')].map(x=>x.open);
-drawer.innerHTML=`<button data-m="close">✕ Close</button><h2>${esc(d.shop||'My business')}</h2><small role="status">${esc(note)}</small><h2>Data & Safety</h2>${b('backup','Copy backup')}${out?`<textarea rows="3" readonly>${esc(out)}</textarea>`:''}
-${s('Restore backup','<textarea id="paste" rows="4" placeholder="Paste your backup here" aria-label="Backup to restore"></textarea><small>This replaces your current records.</small>'+b('restore','Restore'))}${s('Clear all data','<small>Copy a backup first. This deletes everything.</small>'+b('clear','Clear data'))}
-<h2>Business & Preferences</h2>${b('switch','Switch business type')}<select id="theme" aria-label="Theme">${['System','Light','Dark'].map(x=>`<option ${x===(d.theme||'System')?'selected':''}>${x}</option>`).join('')}</select>
-${s('Shop profile',`<input id="shop" placeholder="Shop name" value="${esc(d.shop||'')}" aria-label="Shop name"><textarea id="notes" placeholder="Notes" aria-label="Notes">${esc(d.notes||'')}</textarea><small>Currency: KES</small>`)}
-<h2>Pro & Support</h2>${s('Msingi Pro','<p>Marked Pro: debt reminders, sales charts and backup. Everything is open in this prototype. Unlocking is not set up yet.</p>')}
-${s('Quick guide','<p>Add a product before recording its sale.</p><p>Stock and ingredient purchases are not taken from profit. The cost is counted when you sell.</p><p>Deleting a sale puts stock back and removes its credit entry.</p>')}
-${s('Feedback & support','<p>WhatsApp: +254 180 078689<br>Email: <a href="mailto:msingistudio.official@gmail.com">msingistudio.official@gmail.com</a><br>Instagram: studiomsingi</p>')}`;
-drawer.querySelectorAll('details').forEach((x,i)=>x.open=!!open[i])}
+function menu(){
+const opened=[...drawer.querySelectorAll('details[open]>summary')].map(s=>s.textContent);
+const icon=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"></path></svg>`;
+const fold=(p,title,body,cls)=>`<details${cls===undefined?'':` class="${cls}"`}><summary>${icon(p)}${title}</summary>${body}</details>`;
+const group=(label,body)=>`<div class="mlabel">${label}</div><div class="group">${body}</div>`;
+const pro=isPro()?`<p>Pro is unlocked on this phone.<br>Code: MS-••••••-${esc(proCode.replace(/\s/g,'').slice(-4).toUpperCase())}</p><button data-forget>Remove code from this phone</button>`:'<p>Reminders, credit history, comparisons, stock value, restock list, CSV exports and batch scaling.</p><button data-unlock>Enter unlock code</button>';
+drawer.innerHTML=`<div class="ptitle"><button data-m="close" aria-label="Back">←</button><span>Profile</span><span></span></div><div class="pcard"><span class="pav">${avatar()}</span><div><b>${esc(d.shop||'My business')}</b><small>${esc(d.profile?.phone||(maker()?'Mtengenezaji':'Biashara'))} · ${isPro()?'Pro':'Free'}</small></div></div><small role="status">${esc(note)}</small>`
++group('Account',`<button data-openshop>${icon('M3 10l2-6h14l2 6M5 10v10h14V10M10 20v-6h4v6')}Manage profile</button><button data-sec-open>${icon('M6 11h12v9H6zM8 11V8a4 4 0 018 0v3')}Password &amp; security: ${lock?'On':'Off'}</button>`+fold('M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z','Msingi Pro',pro))
++group('Preferences',`<button data-remopen>${icon('M6 17v-6a6 6 0 0112 0v6l2 1H4zM10 21h4')}Reminders: ${rem().on?'On':'Off'}</button><label class="mrow">Appearance<select id="theme" aria-label="Theme">${['System','Light','Dark'].map(x=>`<option ${x===(d.theme||'System')?'selected':''}>${x}</option>`).join('')}</select></label><button data-m="switch">${icon('M4 8h14l-4-4M20 16H6l4 4')}Switch business type</button>`)
++group('Your records',`<button data-m="backup">${icon('M12 16V4m-5 5 5-5 5 5M4 20h16')}Back up now</button>${out?`<textarea rows="3" readonly>${esc(out)}</textarea>`:''}`
++fold('M12 4v12m-5-5 5 5 5-5M4 20h16','Restore backup','<small>Choose your backup .json file. It replaces your current records.</small>'+picker())
++driveRows()
++fold('M4 4h16v16H4zM4 10h16M10 4v16','Export to spreadsheet','<button data-x="tx">Download transactions CSV</button><button data-x="debts">Download debts CSV</button><button data-stockcsv>Download stock CSV <span class="pro">Pro</span></button>',''))
++`<small class="">${d.lastBackup?`Last backup: ${stamp(d.lastBackup)}`:'Not backed up yet'}</small>`
++group('Support',`<button data-tour="start">${icon('M12 3a9 9 0 100 18 9 9 0 000-18zM10 8l6 4-6 4z')}Show tutorial</button>`
++fold('M5 4h14v16H5zM9 9h6M9 13h6','Quick guide','<p>Add a product before recording its sale.</p><p>Stock and ingredient purchases are not taken from profit. The cost is counted when you sell.</p><p>Deleting a sale puts stock back and removes its credit entry.</p>')
++fold('M4 5h16v11H9l-5 4z','Feedback &amp; support','<p>WhatsApp: +254 180 078689<br>Email: <a href="mailto:msingistudio.official@gmail.com">msingistudio.official@gmail.com</a><br>Instagram: studiomsingi</p>')
++`<button onclick="window.open('privacy.html','_blank')">${icon('M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z')}Privacy policy</button>`)
++`<div class="group danger" style="margin-top: 16px;">${fold('M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13','Clear all data',`<small>Copy a backup first. This deletes everything.</small><button data-m="clear">${armed==='clear'?'Tap again to confirm':'Clear data'}</button>`)}</div>`;
+drawer.querySelectorAll('details').forEach(x=>x.open=opened.includes(x.querySelector('summary').textContent))}
 const theme=()=>{if(d.theme&&d.theme!=='System')document.documentElement.dataset.theme=d.theme.toLowerCase();else delete document.documentElement.dataset.theme};
 const baseDraw=draw;
 draw=function(){baseDraw();const v=!d.type?'Start':tab;document.body.dataset.v=v;
@@ -292,7 +302,7 @@ return `<details><summary>History</summary><small>${when(sale?.at||x.at)}: ${sal
 const csv=rows=>rows.map(r=>r.map(c=>{let s=String(c??'');if(/^[=+\-@]/.test(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`}).join(',')).join('\n');
 function exportCsv(kind){const text=csv(kind==='tx'?[['Date','Type','Description','Amount KES','Cost KES','Payment'],...d.tx.map(t=>[ymd(t.at),t.kind,t.name,t.amt,t.cost,t.pay])]:[['Customer','Owed KES','Paid KES','Balance KES'],...d.debts.map(x=>[x.name,x.amt,x.paid||0,bal(x)])]);
 try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=`msingi-${kind==='tx'?'transactions':'debts'}.csv`;a.click()}catch(e){}copy(text);menu()}
-const oldMenu=menu;menu=function(){oldMenu();drawer.querySelector('details').insertAdjacentHTML('beforebegin','<button data-x="tx">Download transactions CSV</button><button data-x="debts">Download debts CSV</button>')};
+
 const prevSubmit=submit;submit=function(f,v,i){const count=d.tx.length,debt=f==='pay'&&d.debts[i],debts=d.debts.length,r=prevSubmit(f,v,i);if(r)return r;
 const at=v.date&&v.date!==ymd(Date.now())?noon(v.date):Date.now();
 if(d.tx.length>count){const t=d.tx[0];t.at=at;if(t.kind==='sale')receipt=t}
@@ -336,7 +346,7 @@ draw();scrollTo(0,0)}});
 <script>
 let pending=null,fileMsg='';
 const picker=()=>`<input type="file" data-file aria-label="Choose a backup file"><small role="status">${esc(fileMsg)}</small>${pending?'<button class="main" data-u="yes">Replace my records with this file</button><button data-u="no">Cancel</button>':''}`;
-const menuBefore=menu;menu=function(){menuBefore();const box=drawer.querySelector('#paste')?.closest('details');if(box)box.innerHTML='<summary>Restore backup</summary><small>Choose your backup .json file. It replaces your current records.</small>'+picker()};
+
 const drawBefore=draw;draw=function(){drawBefore();if(!d.type)app.insertAdjacentHTML('beforeend','<h2>Have a backup file?</h2>'+picker())};
 const refresh=()=>document.body.classList.contains('open')?menu():draw();
 document.addEventListener('change',e=>{const input=e.target;if(!input.matches('[data-file]')||!input.files[0])return;
@@ -381,7 +391,7 @@ document.addEventListener('change',e=>{const i=e.target.dataset.left;if(i===unde
 </script><script>
 let startTour=()=>{},firstTour=()=>{};
 const tourDrawApp=draw;draw=function(){tourDrawApp();firstTour()};
-const tourMenu=menu;menu=function(){tourMenu();drawer.querySelector('h2').insertAdjacentHTML('afterend','<button data-tour="start">Show tutorial</button>')};
+
 document.addEventListener('click',e=>{if(e.target.closest('[data-tour=start]'))startTour()});
 </script><style>
 #spot{position:fixed;inset:0;z-index:15;display:none}#spot.on{display:block}
@@ -492,7 +502,7 @@ if(tab==='Stock'){const t=d.stock.filter(x=>x.qty>0),val=k=>t.reduce((s,x)=>s+x.
 app.querySelector('ul').insertAdjacentHTML('beforebegin',`<small>Value of counted stock ${PRO}</small><div class="stats"><div><small>At cost</small>${money(val('buy'))}</div><div><small>At selling price</small>${money(val('sell'))}</div></div>`+(restock().includes('\n')?`<button data-list>Copy restock list</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(restock())}">Send restock list on WhatsApp</a>`:''));
 if(maker())app.querySelectorAll('[data-batch]').forEach(b=>b.insertAdjacentHTML('beforebegin',`<select data-scale="${b.dataset.batch}" aria-label="Batches" style="width:auto">${[1,2,5,10].map(x=>`<option value="${x}">${x}×</option>`).join('')}</select> `))}};
 const recSubmit=submit;submit=function(f,v,i){const r=recSubmit(f,v,i);if(!r&&f==='exp'&&v.repeat&&v.cat!=='Ingredients'){const t={name:[v.cat==='Other'&&v.other.trim()||v.cat,v.what.trim()].filter(Boolean).join(': '),amt:+v.amt};const old=recur().find(x=>x.name===t.name);old?Object.assign(old,t,{last:thisMonth()}):recur().push({...t,last:thisMonth()});save()}return r};
-const stockMenu=menu;menu=function(){stockMenu();drawer.querySelector('[data-x=debts]').insertAdjacentHTML('afterend',`<button data-stockcsv>Download stock CSV ${PRO}</button>`)};
+
 window.addEventListener('click',e=>{const b=e.target.closest('button[data-a=remind]');if(!b)return;e.stopPropagation();const x=d.debts[b.dataset.i],days=since(x)?age(since(x)):0;
 copy([`Hello ${x.name}, a friendly reminder of your balance of ${money(bal(x))}${days?`, ${days} days old`:''}.`,payLine(),`Thank you. ${d.shop||''}`].filter(Boolean).join('\n'))},true);
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='lang'){d.lang=t.value;save()}
@@ -517,13 +527,12 @@ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove. Your re
 proCode='';try{localStorage.removeItem(PROKEY)}catch(x){}document.body.classList.remove('open');note='Pro code removed. Your records are unchanged.';draw();scrollTo(0,0)});
 const PREVIEW={'Customer history':['See who pays on time and who keeps you waiting.',[['Customer A','KES 1,200'],['Customer B','KES 450']]],'Month comparisons and categories':['Find out if you are doing better than last month, and where money goes.',[['Sales vs last month','+12%'],['Biggest cost','Rent']]],'Stock value, restock list and batch scaling':['Know what your stock is worth and send a restock list in one tap.',[['Stock at cost','KES 8,400'],['Restock list','3 items']]]};
 const lockedCard=what=>`<section style="border:1px solid var(--gold);border-radius:20px;padding:12px;margin:10px 0"><b>${what}</b> <span class="pro">Pro</span><p>${PREVIEW[what][0]}</p><small>Sample only, not your records</small><div aria-hidden="true" style="filter:blur(4px);user-select:none;margin:8px 0">${PREVIEW[what][1].map(r=>`<p style="display:flex;justify-content:space-between"><span>${r[0]}</span><b>${r[1]}</b></p>`).join('')}</div><button class="main" data-unlock>Unlock Pro</button></section>`;
-const oldLockedCard=what=>`<button data-unlock>\ud83d\udd12 ${what} <span class="pro">Pro</span></button>`;
 const lockDraw=draw;draw=function(){lockDraw();if(!d.type||isPro())return;
 const drop=title=>app.querySelectorAll('h2').forEach(h=>{if(h.textContent.startsWith(title)){h.nextElementSibling?.remove();h.remove()}});
 if(tab==='Debts'){const l=app.querySelector('#lang');if(l){l.previousElementSibling.remove();l.remove()}drop('Customer history');app.insertAdjacentHTML('beforeend',lockedCard('Customer history'))}
 if(tab==='Insights'){['This month vs last month','Best seller and best margin','Expenses by category'].forEach(drop);app.insertAdjacentHTML('beforeend',lockedCard('Month comparisons and categories'))}
 if(tab==='Stock'){const list=app.querySelector('[data-list]');if(list){list.nextElementSibling.remove();list.remove()}const s=app.querySelector('.stats');if(s){s.previousElementSibling.remove();s.remove()}app.querySelectorAll('[data-scale]').forEach(x=>x.remove());app.querySelector('ul').insertAdjacentHTML('beforebegin',lockedCard('Stock value, restock list and batch scaling'))}};
-const lockMenu=menu;menu=function(){lockMenu();drawer.querySelectorAll('details').forEach(x=>{if(x.querySelector('summary').textContent==='Msingi Pro')x.innerHTML='<summary>Msingi Pro</summary>'+(isPro()?`<p>Pro is unlocked on this phone.<br>Code: MS-••••••-${esc(proCode.replace(/\s/g,'').slice(-4).toUpperCase())}</p><button data-forget>Remove code from this phone</button>`:'<p>Reminders, credit history, comparisons, stock value, restock list, CSV exports and batch scaling.</p><button data-unlock>Enter unlock code</button>')})};
+
 </script>
 <style>
 .top [data-t=Sales]{display:none}
@@ -588,26 +597,9 @@ document.addEventListener('submit',e=>{if(e.target.dataset.f==='item'&&!d.stock.
 #drawer [data-m=clear]{color:#d64535}.danger summary{color:#d64535}
 </style>
 <script>
-const MI={'Back up now':'M12 16V4m-5 5 5-5 5 5M4 20h16','Restore backup':'M12 4v12m-5-5 5 5 5-5M4 20h16','Export to spreadsheet':'M4 4h16v16H4zM4 10h16M10 4v16','Shop profile':'M3 10l2-6h14l2 6M5 10v10h14V10M10 20v-6h4v6','Switch business type':'M4 8h14l-4-4M20 16H6l4 4','Msingi Pro':'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z','Show tutorial':'M12 3a9 9 0 100 18 9 9 0 000-18zM10 8l6 4-6 4z','Quick guide':'M5 4h14v16H5zM9 9h6M9 13h6','Feedback & support':'M4 5h16v11H9l-5 4z','Clear all data':'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'};
-const withIcon=el=>{if(!el)return el;const t=el.matches('details')?el.querySelector('summary'):el;if(!t.querySelector('svg'))t.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MI[t.textContent]||''}"/></svg>`);return el};
-const designMenu=menu;menu=function(){const opened=[...drawer.querySelectorAll('details[open]>summary')].map(s=>s.textContent);designMenu();
-const q=s=>drawer.querySelector(s),det=t=>[...drawer.querySelectorAll('details')].find(x=>x.querySelector('summary').textContent===t);
-const make=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e};
-const status=q(':scope>small[role=status]'),backup=q('[data-m=backup]'),copyBox=q(':scope>textarea'),sw=q('[data-m=switch]'),theme_=q('#theme'),tourBtn=q('[data-tour=start]');
-const restore=det('Restore backup'),clear=det('Clear all data'),shop=det('Shop profile'),pro=det('Msingi Pro'),guide=det('Quick guide'),help=det('Feedback & support');
-const csvBtns=[...drawer.querySelectorAll('[data-x],[data-stockcsv]')];
-const exp=make('details','','<summary>Export to spreadsheet</summary>');exp.append(...csvBtns);
-backup.textContent=backup.textContent.startsWith('Tap')?backup.textContent:'Back up now';sw.textContent='Switch business type';
-const days=d.lastBackup?Math.floor((Date.now()-d.lastBackup)/864e5):null;
-const head_=make('div','mhead',`<div><b>${esc(d.shop||'My business')}</b><small>${maker()?'Mtengenezaji':'Biashara'} · ${isPro()?'Pro':'Free'}</small></div><button data-m="close" aria-label="Close menu">✕</button>`);
-const group=(...kids)=>{const g=make('div','group');g.append(...kids.filter(Boolean));return g};
-const label=t=>make('span','mlabel',t);
-const look=make('label','mrow','Appearance');look.append(theme_);
-const danger=group(withIcon(clear));danger.classList.add('danger');danger.style.marginTop='16px';
-drawer.replaceChildren(head_,status,label('Your records'),group(withIcon(backup),copyBox,withIcon(restore),withIcon(exp)),
-make('small','',days===null?'No backup yet. Back up to protect your records.':days?`Last backup ${days} day(s) ago.`:'Backed up today.'),
-label('Settings'),group(withIcon(shop),withIcon(sw),look),label('Help and Pro'),group(withIcon(pro),withIcon(tourBtn),withIcon(guide),withIcon(help)),danger);
-drawer.querySelectorAll('details').forEach(x=>x.open=opened.includes(x.querySelector('summary').textContent))};
+
+
+
 window.addEventListener('click',e=>{if(e.target.closest('[data-m=backup]')){d.lastBackup=Date.now();save()}},true);
 </script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="gooey"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -9"/></filter></svg>
 <style>
@@ -706,7 +698,7 @@ if(safeLogo())app.querySelector('.top svg')?.replaceWith(Object.assign(new Image
 const goal=prof().target,n=new Date();if(goal>0){const got=sum(within(at(n.getFullYear(),n.getMonth(),n.getDate()),at(n.getFullYear(),n.getMonth(),n.getDate()+1)),'sale');app.querySelector('.hero')?.insertAdjacentHTML('afterend',`<div><small>Today’s target: ${money(got)} of ${money(goal)}${got>=goal?'. Reached!':''}</small><div class="bar" role="progressbar" aria-valuenow="${Math.min(100,Math.round(got/goal*100))}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(100,got/goal*100)}%"></i></div></div>`)}
 const link=app.querySelector('a.btn[href^="https://wa.me"]');if(link&&receipt){link.href='https://wa.me/?text='+encodeURIComponent(receiptText(receipt));link.insertAdjacentHTML('afterend',isPro()?'<button data-image>Share receipt as image</button>':'<button data-unlock>Receipt image <span class="pro">Pro</span></button>')}}
 if(tab==='Stock'&&d.stock.length){const text=[`${d.shop||'Our'} price list`,contact(),'',...d.stock.map(x=>`${x.name}: ${money(x.sell||0)}`),'',payLine()].join('\n');app.querySelector('ul').insertAdjacentHTML('beforebegin',isPro()?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">Share price list on WhatsApp</a>`:'<button data-unlock>Share price list <span class="pro">Pro</span></button>')}};
-const shopMenu=menu;menu=function(){shopMenu();const box=[...drawer.querySelectorAll('details')].find(x=>x.querySelector('summary').textContent==='Shop profile');if(!box)return;[...box.children].slice(1).forEach(x=>x.remove());box.insertAdjacentHTML('beforeend','<button data-openshop>Edit shop profile</button>')};
+
 document.addEventListener('click',e=>{if(e.target.closest('[data-openshop]'))openShop();if(e.target.closest('[data-image]')&&receipt&&isPro())receiptImage(receipt)});
 </script>
 <script>
@@ -757,7 +749,7 @@ if(k==='bio'){if(lock.cred){delete lock.cred;saveLock();return secView('Fingerpr
 if(v('new1').length<4)return secView('Use at least 4 characters.');if(v('new1')!==v('new2'))return secView('The two passwords do not match.');
 const salt=b64(rand(16)),alg=window.crypto.subtle?'pbkdf2':'basic',code=[...rand(8)].map(x=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[x%31]).join(''),old=lock;
 lock={salt,alg,hash:await digest(v('new1'),salt,alg),rec:await digest(code,salt,alg),cred:old?.cred};if(!saveLock()){lock=old;return secView('This phone could not save the password.')}secView('',code)});
-const secMenu=menu;menu=function(){secMenu();const danger=drawer.querySelector('.danger');if(!danger)return;danger.insertAdjacentHTML('beforebegin',`<span class="mlabel">Privacy and security</span><div class="group"><button data-sec-open>App lock: ${lock?'On':'Off'}</button></div>`)};
+
 document.addEventListener('click',e=>{if(e.target.closest('[data-sec-open]')){document.body.classList.remove('open');secView()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(lock&&!screenLocked&&hiddenAt&&Date.now()-hiddenAt>60000)lockUp()});
 if(lock){screenLocked=true;document.body.classList.add('shut');setTimeout(lockUp,2300)}
@@ -873,7 +865,7 @@ if(e.target.id==='addc'){addCust=true;saleSync();f.who.focus()}
 if(e.target.id==='nudge'){const s=d.stock[f.item.value],total=+f.n.value*(f.price.value===''?s.sell:+f.price.value),given=+f.querySelector('#cashbox input').value;if(!(given>0&&given<total))f.pay.value='On credit';else{f.pay2.value='On credit';f.amt2.value=Math.round((total-given)*100)/100;f.pay2.dispatchEvent(new Event('change',{bubbles:true}));f.pay2.closest('details').open=true}syncSale();saleSync()}});
 const dueSubmit=submit;submit=function(k,v,i){const old=new Set(d.tx.map(t=>t.id)),r=dueSubmit(k,v,i);if(r||k!=='sale')return r;const t=d.tx.find(y=>y.id&&!old.has(y.id)),debt=t&&d.debts.find(y=>y.sale===t.id);if(debt){debt.due=v.due;if(v.phone)debt.phone=v.phone.trim();save();if(saved)saved.after=JSON.stringify(d)}return r};
 const stamp=t=>{const x=new Date(t),days=Math.round((noon(ymd(Date.now()))-noon(ymd(x)))/864e5);return`${days===0?'Today':days===1?'Yesterday':x.toLocaleDateString('en-KE',{day:'numeric',month:'short'})}, ${x.toLocaleTimeString('en-KE',{hour:'numeric',minute:'2-digit'})}`};
-const polMenu=menu;menu=function(){polMenu();const s=[...drawer.querySelectorAll('small')].find(x=>/backup|Backed up/i.test(x.textContent)&&!x.closest('details'));if(s&&!s.matches('[role=status]'))s.textContent=d.lastBackup?`Last backup: ${stamp(d.lastBackup)}`:'Not backed up yet'};
+
 // clearing needs DELETE or the app lock password
 const yes=wipe.querySelector('[data-wipe=yes]');yes.insertAdjacentHTML('beforebegin',`<input id="sure" autocomplete="off" aria-label="Type DELETE to confirm" style="margin-bottom:8px">`);const sureBox=wipe.querySelector('#sure');
 const arm=ok=>{yes.disabled=!ok;yes.style.opacity=ok?1:.4};
@@ -908,14 +900,7 @@ const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 app.querySelector('#sug').insertAdjacentHTML('afterend',`<div class="quick"><button data-t="Sales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 9h-6v9H9v-9H3z"/></svg>New sale</button><button data-t="Expenses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21l-9-9h6V3h6v9h6z"/></svg>Expense</button><button data-t="Stock">${icon('Stock')}${maker()?'Products':'Stock'}</button><button data-t="Debts">${icon('Debts')}Debts</button></div>`);
 app.classList.toggle('searching',!!q)};
 const reList=list;list=function(){reList();app.classList.toggle('searching',!!q&&tab==='Home')};
-const reMenu=menu;menu=function(){reMenu();const q_=s=>drawer.querySelector(s),det=t=>[...drawer.querySelectorAll('details')].find(x=>x.querySelector('summary').textContent===t),make=(c,h='')=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;return e},label=t=>{const e=make('mlabel');e.textContent=t;return e},group=(...k)=>{const g=make('group');g.append(...k.filter(Boolean));return g};
-const manage=q_('[data-openshop]'),shop=det('Shop profile'),lockB=q_('[data-sec-open]'),pro=det('Msingi Pro'),look=q_('.mrow'),sw=q_('[data-m=switch]'),backup=q_('[data-m=backup]'),restore=det('Restore backup'),exp=det('Export to spreadsheet'),copyBox=q_('textarea[readonly]'),tourB=q_('[data-tour=start]'),guide=det('Quick guide'),help=det('Feedback & support'),danger=q_('.danger'),status=q_(':scope>small[role=status]');
-const when=[...drawer.querySelectorAll(':scope>small')].find(x=>/backup|backed/i.test(x.textContent)&&x!==status);
-if(!manage||!backup)return;const ico=shop.querySelector('summary svg');manage.textContent='Manage profile';if(ico)manage.prepend(ico.cloneNode(true));
-if(lockB){lockB.textContent=`Password & security: ${lock?'On':'Off'}`;lockB.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 018 0v3"/></svg>')}
-drawer.replaceChildren(make('ptitle','<button data-m="close" aria-label="Back">\u2190</button><span>Profile</span><span></span>'),
-make('pcard',`<span class="pav">${avatar()}</span><div><b>${esc(d.shop||'My business')}</b><small>${esc(d.profile?.phone||(maker()?'Mtengenezaji':'Biashara'))} · ${isPro()?'Pro':'Free'}</small></div>`),...[status].filter(Boolean),
-label('Account'),group(manage,lockB,pro),label('Preferences'),group(look,sw),label('Your records'),group(backup,copyBox,restore,exp),...[when].filter(Boolean),label('Support'),group(tourB,guide,help),...[danger].filter(Boolean))};
+
 </script>
 <style>.nudge{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:14px;display:grid;gap:8px}.nudge h2{margin:0}.nudge .check{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px}.nudge .check button{width:auto;min-height:40px;padding:6px 10px;white-space:nowrap}.nudge .check>span:last-child{flex:none}
 .streak{font-weight:700}#remdlg{width:min(400px,calc(100% - 20px));max-height:90%;padding:18px;border:1px solid var(--line);border-radius:24px;background:var(--bg);color:var(--ink)}#remdlg button,#remdlg a.btn{width:100%;margin:5px 0}#remdlg .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}#remdlg .wk button{margin:0;padding:0;min-height:48px;border-radius:12px;font-size:.75rem}</style>
@@ -939,18 +924,13 @@ if(now.getDay()===0&&m>=1020&&d.weekSeen!==k){const a=at(now.getFullYear(),now.g
 return html}
 const remDraw=draw;draw=function(){remDraw();if(!d.type||tab!=='Home')return;const html=cards();if(!html)return;const box=document.createElement('div');box.style.cssText='display:grid;gap:10px;margin:10px 0';box.innerHTML=html;const q_=app.querySelector('.quick');q_?q_.after(box):app.append(box)};
 let draft_;
-function calLinks(){const r=draft_,codes=r.days.map(i=>['SU','MO','TU','WE','TH','FR','SA'][i]).join(','),x=new Date();for(let i=0;i<7&&!r.days.includes(x.getDay());i++)x.setDate(x.getDate()+1);
-const start=Math.max(0,mins(r.close)-30),stamp=m=>ymd(x).replace(/-/g,'')+'T'+clock(m).replace(':','')+'00',title='Msingi: record today’s sales';
-return{google:`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${stamp(start)}/${stamp(Math.min(1439,start+15))}&recur=${encodeURIComponent('RRULE:FREQ=WEEKLY;BYDAY='+codes)}&ctz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
-ics:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Msingi Studio//EN','BEGIN:VEVENT',`UID:msingi-${Date.now()}@msingi`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART:${stamp(start)}`,'DURATION:PT15M',`RRULE:FREQ=WEEKLY;BYDAY=${codes}`,`SUMMARY:${title}`,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',`DESCRIPTION:${title}`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}}
 function remView(){const r=draft_,times=[];for(let m=480;m<=1410;m+=30)times.push(clock(m));
-remdlg.innerHTML=`<h2>Reminders</h2><button data-rv="on" aria-pressed="${r.on}">Reminders: ${r.on?'On':'Off'}</button><small>Closing time</small><select id="close" aria-label="Closing time">${times.map(t=>`<option ${t===r.close?'selected':''}>${t}</option>`).join('')}</select><small>Days you open</small><div class="wk">${DAYS.map((n,i)=>`<button data-rv="d${i}" aria-pressed="${r.days.includes(i)}">${n}</button>`).join('')}</div><button class="main" data-rv="save">Save</button>${r.on&&r.days.length?`<a class="btn" target="_blank" rel="noopener" href="${calLinks().google}">Add to Google Calendar</a><button data-rv="ics">Download for another calendar</button><small>The calendar rings 30 minutes before closing, even if you have already recorded. If you change these times, edit the calendar event too.</small>`:''}<button data-rv="shut">Close</button>`}
+remdlg.innerHTML=`<h2>Reminders</h2><button data-rv="on" aria-pressed="${r.on}">Reminders: ${r.on?'On':'Off'}</button><small>Closing time</small><select id="close" aria-label="Closing time">${times.map(t=>`<option ${t===r.close?'selected':''}>${t}</option>`).join('')}</select><small>Days you open</small><div class="wk">${DAYS.map((n,i)=>`<button data-rv="d${i}" aria-pressed="${r.days.includes(i)}">${n}</button>`).join('')}</div><button class="main" data-rv="save">Save</button><button data-rv="shut">Close</button>`}
 function openRem(){draft_=rem();draft_.days=[...draft_.days];remView();document.body.classList.remove('open');remdlg.showModal()}
 remdlg.addEventListener('change',e=>{if(e.target.id==='close'){draft_.close=e.target.value;remView()}});
 remdlg.addEventListener('click',e=>{const k=e.target.closest('[data-rv]')?.dataset.rv;if(!k)return;
 if(k==='on'){draft_.on=!draft_.on;return remView()}
 if(k[0]==='d'){const i=+k[1];draft_.days=draft_.days.includes(i)?draft_.days.filter(x=>x!==i):[...draft_.days,i].sort();return remView()}
-if(k==='ics'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([calLinks().ics],{type:'text/calendar'}));a.download='msingi-reminder.ics';document.body.append(a);a.click();a.remove();return}
 if(k==='save'){d.remind=draft_;note='Reminders saved.';save();draft_={...draft_,days:[...draft_.days]};remView();draw();return}
 remdlg.close()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rem],[data-remopen],a.due');if(!b)return;const k=b.dataset.rem;
@@ -958,7 +938,7 @@ if(b.matches('a.due')){d.followed=today_();save();return}
 if('remopen'in b.dataset||k==='open')return openRem();
 if(k==='no')d.remindAsk='no';if(k==='noexp')d.noExp=today_();if(k==='week')d.weekSeen=today_();
 if(k==='debts'){d.followed=today_();tab='Debts'}save();draw()});
-const remMenu=menu;menu=function(){remMenu();const g=drawer.querySelector('.mrow')?.parentElement;if(g)g.insertAdjacentHTML('afterbegin',`<button data-remopen><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l2 1H4zM10 21h4"/></svg>Reminders: ${rem().on?'On':'Off'}</button>`)};
+
 const wake=()=>{if(!document.hidden&&d.type&&tab==='Home'&&!editing&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('open')&&document.activeElement?.tagName!=='INPUT')draw()};
 document.addEventListener('visibilitychange',wake);setInterval(wake,300000);
 </script>
@@ -991,8 +971,46 @@ if(tab==='Debts')app.querySelectorAll('li').forEach(li=>{if(li.querySelector('.d
 if(tab==='Insights'){const find=t=>[...app.querySelectorAll('h2')].find(h=>h.textContent.startsWith(t)),top=find('Most profitable'),best=find('Best seller and best margin');
 if(top&&best){top.nextElementSibling.prepend(...[...best.nextElementSibling.children].filter(li=>/Sells the most|Highest margin/.test(li.textContent)));best.nextElementSibling.remove();best.remove();top.textContent='Best performers'}}};
 </script>
+<style>#drvdlg{width:min(400px,calc(100% - 24px));max-height:85%;padding:18px;border:1px solid var(--line);border-radius:24px;background:var(--bg);color:var(--ink)}#drvdlg button{width:100%;margin-top:8px}</style>
+<dialog id="drvdlg" aria-label="Google Drive backups"></dialog>
+<script>
+const CLIENT_ID='362975477517-gc738nui62vpcnmskh1j63e4hv299fo6.apps.googleusercontent.com',SCOPE='https://www.googleapis.com/auth/drive.appdata',API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3/files';
+const GK=()=>KEY+'-google',gState=()=>{try{return JSON.parse(localStorage.getItem(GK()))||{}}catch(e){return{}}},gSave=v=>{try{localStorage.setItem(GK(),JSON.stringify({...gState(),...v}))}catch(e){}};
+let token=null,tokenEnds=0,client=null,pendingJob=null,driveMsg='',busy=false,gsiAsked=false;
+function loadGoogle(){if(gsiAsked||window.google?.accounts)return;gsiAsked=true;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onerror=()=>{gsiAsked=false;s.remove()};document.head.append(s)}
+const redraw=()=>{if(document.body.classList.contains('open'))menu()};
+const say=m=>{driveMsg=m;redraw()};
+// must run straight from a tap, or the phone blocks Google's window
+function withToken(job){if(token&&Date.now()<tokenEnds)return run(job);
+if(!window.google?.accounts){loadGoogle();return say(navigator.onLine?'Connecting to Google. Tap again in a moment.':'You are offline. Connect to the internet and try again.')}
+pendingJob=job;client||(client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,
+callback:r=>{if(r.error||!google.accounts.oauth2.hasGrantedAllScopes(r,SCOPE))return say('Google Drive access was not allowed.');token=r.access_token;tokenEnds=Date.now()+(r.expires_in-60)*1000;gSave({on:true});run(pendingJob)},
+error_callback:()=>say('Google sign-in was closed before it finished.')}));client.requestAccessToken()}
+async function run(job){if(busy)return;busy=true;say('Working…');try{await job();}catch(e){if(e.status===401)token=null;say(`That did not work${e.status?` (${e.status})`:''}. ${e.status===401?'Tap again to sign in.':'Check your internet and try again.'}`)}busy=false;redraw()}
+async function g(url,opt={}){const r=await fetch(url,{...opt,headers:{Authorization:`Bearer ${token}`,...opt.headers}});if(!r.ok)throw Object.assign(new Error('drive'),{status:r.status});return r}
+const listFiles=async()=>(await(await g(`${API}/files?spaces=appDataFolder&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,description,modifiedTime)`)).json()).files||[];
+async function signInJob(){const a=await(await g(`${API}/about?fields=user(emailAddress)`)).json();gSave({email:a.user?.emailAddress||''});driveMsg='Signed in.'}
+async function backupJob(){if(!d.tx.length&&!d.stock.length){driveMsg='There is nothing to back up yet.';return}
+if(!d.driveId){d.driveId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);save()}
+const name=`msingi-${d.driveId}.json`,old=(await listFiles()).find(f=>f.name===name),meta={name,description:`${d.shop||'My business'} · ${d.tx.length} records`},b='msingi'+d.driveId;
+if(!old)meta.parents=['appDataFolder'];
+await g(old?`${UP}/${old.id}?uploadType=multipart`:`${UP}?uploadType=multipart`,{method:old?'PATCH':'POST',headers:{'Content-Type':`multipart/related; boundary=${b}`},body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(d)}\r\n--${b}--`});
+gSave({last:Date.now()});d.lastBackup=Date.now();save();await signInJob();driveMsg='Backed up to your Google Drive.'}
+let found=[];
+async function chooseJob(){found=await listFiles();if(!found.length){driveMsg='No Msingi backup was found in this Google account.';return}driveMsg='';document.body.classList.remove('open');
+drvdlg.innerHTML=`<h2>Restore from Drive</h2><small>Choosing one replaces the records on this phone.</small>${found.map((f,i)=>`<button data-pick="${i}">${esc(f.description||f.name)}<small style="display:block">${stamp(new Date(f.modifiedTime).getTime())}</small></button>`).join('')}<button data-shut>Cancel</button>`;drvdlg.showModal()}
+drvdlg.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if('shut'in b.dataset)return drvdlg.close();const f=found[b.dataset.pick];if(!f)return;
+if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to replace my records';return}
+try{const next=upgrade(await(await g(`${API}/files/${f.id}?alt=media`)).json());d=next;locked=false;tab='Home';ed=editing=receipt=null;q='';note='Backup restored.';save();theme();accent();drvdlg.close();draw();scrollTo(0,0);
+restored.querySelector('p').textContent=`${d.shop||'Your business'} is back: ${d.tx.length} records, ${d.stock.length} items and ${d.debts.length} debts.`;restored.showModal()}catch(x){b.textContent='Could not restore that backup. Check your internet.';delete b.dataset.sure}});
+function driveRows(){loadGoogle();const s=gState(),ico='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 010-8 5.5 5.5 0 0110.5 1A3.5 3.5 0 0117 18z"/></svg>';
+return(s.on?`<button data-drive="up">${ico}Back up to Google Drive</button><button data-drive="down">${ico}Restore from Google Drive</button><button data-drive="out">${ico}Sign out of Google</button>`:`<button data-drive="in">${ico}Sign in with Google</button>`)+`<small role="status" style="display:block;padding:0 14px 8px">${esc(driveMsg||(s.on?`${s.email?s.email+'. ':''}${s.last?'Last Drive backup: '+stamp(s.last):'Not backed up to Drive yet.'}`:'Optional. Keeps a copy in your own Google Drive.'))}</small>`}
+document.addEventListener('click',e=>{const k=e.target.closest('[data-drive]')?.dataset.drive;if(!k)return;
+if(k==='in')withToken(signInJob);if(k==='up')withToken(backupJob);if(k==='down')withToken(chooseJob);
+if(k==='out'){if(token)window.google?.accounts.oauth2.revoke(token);token=null;try{localStorage.removeItem(GK())}catch(x){}say('Signed out. Your Drive backup is still there.')}});
+</script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 31 Dec, v16 -->
+<!-- version 2 Jan, v19 -->
 </body></html>

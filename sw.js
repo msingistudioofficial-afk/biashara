@@ -1,4 +1,4 @@
-const CACHE='msingi-v16',FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./badge-96.png'];
+const CACHE='msingi-v19',FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./badge-96.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 // Remove older saved copies so they can never be served again
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('msingi-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>clients.claim())));
