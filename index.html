@@ -978,7 +978,7 @@ const CLIENT_ID='362975477517-gc738nui62vpcnmskh1j63e4hv299fo6.apps.googleuserco
 const GK=()=>KEY+'-google',gState=()=>{try{return JSON.parse(localStorage.getItem(GK()))||{}}catch(e){return{}}},gSave=v=>{try{localStorage.setItem(GK(),JSON.stringify({...gState(),...v}))}catch(e){}};
 let token=null,tokenEnds=0,client=null,pendingJob=null,driveMsg='',busy=false,gsiAsked=false;
 function loadGoogle(){if(gsiAsked||window.google?.accounts)return;gsiAsked=true;const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onerror=()=>{gsiAsked=false;s.remove()};document.head.append(s)}
-const redraw=()=>{if(document.body.classList.contains('open'))menu()};
+const redraw=()=>{if(document.body.classList.contains('open'))menu();window.obRedraw?.()};
 const say=m=>{driveMsg=m;redraw()};
 // must run straight from a tap, or the phone blocks Google's window
 function withToken(job){if(token&&Date.now()<tokenEnds)return run(job);
@@ -1009,8 +1009,61 @@ document.addEventListener('click',e=>{const k=e.target.closest('[data-drive]')?.
 if(k==='in')withToken(signInJob);if(k==='up')withToken(backupJob);if(k==='down')withToken(chooseJob);
 if(k==='out'){if(token)window.google?.accounts.oauth2.revoke(token);token=null;try{localStorage.removeItem(GK())}catch(x){}say('Signed out. Your Drive backup is still there.')}});
 </script>
+<style>#ob{position:fixed;inset:0;z-index:17;overflow-y:auto;background:var(--bg);color:var(--ink);display:none;flex-direction:column}#ob.on{display:flex}#ob>*{flex:none}
+#ob button{min-height:52px}.ob-logo{flex:1 0 auto!important;display:grid;place-content:center;justify-items:center;gap:14px;padding:40px 16px;position:relative;overflow:hidden}.ob-logo svg{width:96px}.ob-logo b{letter-spacing:.3em;font-size:1.1rem}
+.ob-logo i{position:absolute;width:220px;height:220px;border-radius:50%;background:var(--gold);top:-120px;right:-90px;opacity:.9}
+.sheet{background:var(--gold);color:#0a1c39;border-radius:32px 32px 0 0;padding:28px 22px calc(24px + env(safe-area-inset-bottom,0px))}.sheet h1{margin:0 0 6px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.two button{background:#fff;color:#0a1c39;border:0;border-radius:99px;font-weight:700}.two button:first-child{background:#0a1c39;color:#fff}
+.plain{background:none!important;border:0!important;text-decoration:underline;color:inherit!important;font-weight:600;width:100%}
+.ob-head{background:var(--gold);color:#0a1c39;padding:calc(16px + env(safe-area-inset-top,0px)) 22px 56px}.ob-head button{background:none;border:0;color:#0a1c39;width:52px;padding:0;font-size:1.5rem;text-align:left}
+.ob-card{background:var(--card);border-radius:28px;margin:-32px 0 0;padding:24px 22px;display:grid;gap:12px}.ob-card input{border-radius:99px;min-height:52px}.soc{display:flex;align-items:center;gap:14px;border-radius:99px!important;width:100%;font-weight:600;padding:0 20px}.soc::after{content:'\2192';margin-left:auto}.soc svg{width:24px;height:24px;flex:none}
+.q{padding:calc(16px + env(safe-area-inset-top,0px)) 20px 28px;display:flex;flex-direction:column;gap:12px;flex:1 0 auto!important}.prog{display:flex;align-items:center;gap:12px}.prog button{width:52px;padding:0;border-radius:50%}.prog div{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--gold);transition:width .35s}
+.q h1{margin:18px 0 4px}.ans{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border-radius:20px;padding:16px;font-weight:700;background:var(--card);min-height:76px!important}.ans span{font-size:1.9rem}.ans small{display:block;font-weight:400}.q .foot{margin-top:auto;display:grid;gap:8px}
+#soon{width:min(320px,calc(100% - 40px));border:1px solid var(--line);border-radius:24px;padding:22px;text-align:center;background:var(--bg);color:var(--ink)}#soon button{width:100%}</style>
+<div id="ob"></div><dialog id="soon" aria-labelledby="soonh"><h2 id="soonh">Coming soon</h2><p>This feature isn’t available yet.</p><button class="main" autofocus>OK</button></dialog>
+<script>
+let scene='welcome',obMode='up',ans={},lastShot='';
+const LOGO='<svg viewBox="401 538 1126 872" aria-hidden="true"><path fill="var(--ink)" d="M401 538h200v872H401zM627 680h203v374H627zM1101 680h203v374h-203zM1330 538h197v872h-197z"/><path fill="var(--gold)" d="M862 966h203v444H862z"/></svg>';
+const GOOGLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.6a4.8 4.8 0 01-2 3.1v2.6h3.3c2-1.8 3.1-4.4 3.1-7.5z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3v2.6A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.4 14a6 6 0 010-3.9V7.5H3a10 10 0 000 9z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 003 7.5L6.4 10c.8-2.4 3-4.1 5.6-4.1z"/></svg>';
+const opt=(k,v,e,t,s='')=>`<button class="ans" data-a="" data-k="${k}" data-v="${v}"><span aria-hidden="true">${e}</span><div>${t}${s?`<small>${s}</small>`:''}</div></button>`;
+const kind=()=>ans.make==='both'?ans.more:ans.make;
+const steps=()=>['make',...(ans.make==='both'?['more']:[]),'sell','name','close','done'];
+function screen_(){
+if(scene==='welcome')return`<div class="ob-logo"><i></i>${LOGO}<b>MSINGI</b></div><div class="sheet"><h1>Karibu</h1><p>Know what you sold, what you spent and what you made.</p><div class="two"><button data-ob="in">Sign In</button><button data-ob="up">Sign Up</button></div><button class="plain" data-ob="restore">I have a backup file</button></div>`;
+if(scene==='restore')return`<div class="q"><div class="prog"><button data-ob="welcome" aria-label="Back">←</button></div><h1>Restore your backup</h1>${picker()}</div>`;
+if(scene==='auth')return`<div class="ob-head"><button data-ob="welcome" aria-label="Back">←</button><h1>${obMode==='in'?'Sign In':'Sign Up'}</h1><p>${obMode==='in'?'Welcome back. Get your records from Google Drive.':'Create your space. Your records stay on this phone.'}</p></div><div class="ob-card"><button class="soc" data-ob="google">${GOOGLE}Continue with Google</button><button class="soc" data-soon><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1877F2"/><path fill="#fff" d="M13.5 23v-8h2.6l.4-3h-3v-1.9c0-.9.3-1.5 1.6-1.5h1.5V6a19 19 0 00-2.3-.1c-2.3 0-3.8 1.4-3.8 3.9V12H8v3h2.5v8z"/></svg>Continue with Facebook</button><small role="status">${esc(driveMsg)}</small><input placeholder="Username" aria-label="Username"><input type="password" placeholder="Password" aria-label="Password"><button class="plain" data-soon style="text-align:right">Forgot password?</button><button class="main" data-soon>${obMode==='in'?'Sign In':'Sign Up'}</button><button class="plain" data-ob="skip">Continue without an account</button></div>`;
+const list=steps(),i=Math.min(ans.i||0,list.length-1),s=list[i];let body='';
+if(s==='make')body=`<h1>How do you get what you sell?</h1>${opt('make','shop','🛍️','I buy it and resell it','Clothes, phones, groceries')}${opt('make','maker','🧑‍🍳','I make it myself','Bread, soap, furniture')}${opt('make','both','🔁','A bit of both')}`;
+if(s==='more')body=`<h1>Which brings in more money?</h1><small>You can still sell both.</small>${opt('more','shop','🛍️','Things I buy and resell')}${opt('more','maker','🧑‍🍳','Things I make')}`;
+if(s==='sell')body=`<h1>What do you ${kind()==='maker'?'make':'sell'}?</h1>${(kind()==='maker'?[['🍞','Food or baking'],['🧼','Soap or beauty'],['🪡','Clothes or crafts'],['✨','Something else']]:[['🥫','Food or groceries'],['👗','Clothes or shoes'],['📱','Phones or home goods'],['✨','Something else']]).map(([e,t])=>opt('sell',t,e,t)).join('')}`;
+if(s==='name')body=`<h1>What’s your business called?</h1><input id="obname" maxlength="40" placeholder="e.g. Mama Ken Bakery" aria-label="Business name" value="${esc(ans.name||'')}"><div class="foot"><button class="main" data-ob="name">Continue</button><button class="plain" data-ob="noname">Skip</button></div>`;
+if(s==='close')body=`<h1>When do you usually close?</h1><small>So we can remind you to record the day.</small>${opt('close','17:00','🌤️','Around 5 pm')}${opt('close','19:00','🌆','Around 7 pm')}${opt('close','21:00','🌙','Around 9 pm')}${opt('close','','🤷','It changes','No reminder for now')}`;
+if(s==='done')body=`<h1>You’re a ${kind()==='maker'?'Mtengenezaji':'Biashara'} ${kind()==='maker'?'🧑‍🍳':'🛍️'}</h1><p>${kind()==='maker'?'We’ll help you cost each product from its ingredients and see your profit.':'Add what you buy and what you sell it for, and see your profit.'}</p><div class="foot"><button class="main" data-ob="finish">Start recording</button><button class="plain" data-ob="again">That’s not me</button></div>`;
+return`<div class="q"><div class="prog"><button data-ob="back" aria-label="Back">←</button><div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((i+1)/list.length*100)}"><i style="width:${(i+1)/list.length*100}%"></i></div></div>${body}</div>`}
+function showOb(){if(d.type){ob.classList.remove('on');return}
+if((d.onboarded||d.tx.length||d.stock.length)&&scene!=='quiz'){scene='quiz';ans={}}
+ob.classList.add('on');const html=screen_(),key=scene+(ans.i||0)+ans.make;if(html!==ob.dataset.html){ob.dataset.html=html;ob.innerHTML=html;if(key!==lastShot){ob.scrollTop=0;lastShot=key}}
+if(scene==='auth')loadGoogle()}
+const go=(s)=>{scene=s;driveMsg='';ans={};showOb()};
+const quiz=()=>go('quiz');
+async function googleJob(){await signInJob();const files=await listFiles();if(obMode==='in'&&files.length){await chooseJob();return}quiz();note=obMode==='in'?'No backup found in this Google account, so let’s set you up.':''}
+window.obRedraw=()=>{if(ob.classList.contains('on')&&scene==='auth')showOb()};
+ob.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('soon'in b.dataset)return soon.showModal();
+const k=b.dataset.k;if(k){ans[k]=b.dataset.v;if(k==='make'){delete ans.more}ans.i=(ans.i||0)+1;return showOb()}
+const a=b.dataset.ob;if(!a)return;
+if(a==='in'||a==='up'){obMode=a;return go('auth')}
+if(a==='welcome'||a==='restore')return go(a);
+if(a==='skip')return quiz();
+if(a==='google')return withToken(googleJob);
+if(a==='back'){if(ans.i){ans.i--;return showOb()}if(d.onboarded||d.tx.length||d.stock.length){d.type=d.lastType||'shop';save();return draw()}return go('auth')}
+if(a==='name'||a==='noname'){ans.name=a==='name'?ob.querySelector('#obname').value.trim():'';ans.i++;return showOb()}
+if(a==='again'){ans={};return showOb()}
+if(a==='finish'){d.type=kind()==='maker'?'maker':'shop';d.onboarded=true;if(ans.name)d.shop=ans.name;d.profile={...(d.profile||{}),kind:ans.sell};if(ans.close)d.remind={on:true,close:ans.close,days:d.remind?.days||[1,2,3,4,5,6]};tab='Home';note='';scene='welcome';ans={};save();ob.classList.remove('on');draw();scrollTo(0,0)}});
+ob.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='obname')ob.querySelector('[data-ob=name]').click()});
+soon.querySelector('button').addEventListener('click',()=>soon.close());
+const obDraw=draw;draw=function(){if(d.type)d.lastType=d.type;obDraw();showOb()};
+</script>
 <script>
 setTimeout(()=>{draw();setTimeout(()=>document.getElementById('loader')?.remove(),Math.max(100,3300-(Date.now()-started)))},50);
 </script>
-<!-- version 2 Jan, v19 -->
+<!-- version 2 Jan, v20 -->
 </body></html>
